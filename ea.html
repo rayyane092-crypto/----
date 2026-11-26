@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ملاحظاتي — تطبيق ملاحظات</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+
+  :root{
+    --bg:#080b11;
+    --panel:#11161f;
+    --panel-2:#181f2a;
+    --panel-3:#1f2834;
+    --line:#27303d;
+    --line-2:#323c4b;
+    --text:#e9ecf2;
+    --muted:#7e8a9c;
+    --dim:#556073;
+    --accent:#5b8def;
+    --accent-2:#9b6bff;
+    --danger:#f87171;
+  }
+
+  html,body{height:100%}
+
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:"Segoe UI", system-ui, -apple-system, "Tahoma", sans-serif;
+    overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  button,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  input,textarea{outline:none}
+
+  /* ============================================================
+     التخطيط العام
+     ============================================================ */
+  .app{
+    display:flex;
+    height:100dvh;
+    overflow:hidden;
+    background:
+      radial-gradient(900px 600px at 92% -10%, #16213c 0%, transparent 60%),
+      radial-gradient(700px 500px at 0% 110%, #22163c 0%, transparent 55%),
+      var(--bg);
+  }
+
+  /* ============================================================
+     الشريط الجانبي
+     ============================================================ */
+  .sidebar{
+    width:256px;
+    flex:none;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+    padding:18px 14px;
+    background:rgba(17,22,31,.85);
+    border-inline-end:1px solid var(--line);
+    backdrop-filter:blur(10px);
+  }
+
+  .side-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:0 4px;
+  }
+  .logo{
+    width:40px;height:40px;flex:none;
+    border-radius:13px;
+    display:grid;place-items:center;
+    font-size:20px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    box-shadow:0 6px 20px rgba(91,141,239,.4);
+  }
+  .brand h1{margin:0;font-size:.98rem;font-weight:600}
+  .brand p{margin:2px 0 0;font-size:.7rem;color:var(--muted)}
+
+  .new-btn{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:12px;
+    border:none;
+    border-radius:13px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    color:#fff;
+    font-size:.88rem;
+    font-weight:600;
+    box-shadow:0 8px 24px rgba(91,141,239,.35);
+    transition:.18s;
+  }
+  .new-btn:hover{filter:brightness(1.09);transform:translateY(-1px)}
+  .new-btn:active{transform:translateY(0)}
+  .new-btn span{font-size:1.1rem;line-height:1}
+
+  .side-search{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:0 12px;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    border-radius:11px;
+    transition:.18s;
+  }
+  .side-search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,141,239,.13)}
+  .side-search span{font-size:.85rem;opacity:.55}
+  .side-search input{
+    flex:1;
+    padding:11px 0;
+    background:none;
+    border:none;
+    font-size:.83rem;
+  }
+  .side-search input::placeholder{color:var(--dim)}
+
+  .filters{display:flex;flex-direction:column;gap:2px}
+  .filters button{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    padding:9px 12px;
+    border:none;
+    background:none;
+    border-radius:9px;
+    color:var(--muted);
+    font-size:.83rem;
+    text-align:start;
+    transition:.15s;
+  }
+  .filters button:hover{background:var(--panel-2);color:var(--text)}
+  .filters button.active{
+    background:rgba(91,141,239,.14);
+    color:#a9c2ff;
+    font-weight:600;
+  }
+
+  .tags-section{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+  .tags-title{
+    padding:0 12px;
+    font-size:.68rem;
+    font-weight:700;
+    letter-spacing:.09em;
+    color:var(--dim);
+    text-transform:uppercase;
+  }
+  .tags-list{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    padding:0 8px 6px;
+    overflow-y:auto;
+    align-content:flex-start;
+  }
+  .tags-list::-webkit-scrollbar{width:5px}
+  .tags-list::-webkit-scrollbar-thumb{background:#2b3442;border-radius:5px}
+
+  .tag-chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:5px 10px;
+    border-radius:999px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--muted);
+    font-size:.72rem;
+    transition:.15s;
+  }
+  .tag-chip:hover{border-color:var(--accent);color:var(--text)}
+  .tag-chip.active{
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    border-color:transparent;
+    color:#fff;
+  }
+  .tag-chip .cnt{opacity:.6;font-size:.66rem}
+
+  .side-foot{
+    display:flex;
+    gap:8px;
+    padding-top:10px;
+    border-top:1px solid var(--line);
+  }
+  .side-foot button{
+    flex:1;
+    padding:8px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--muted);
+    font-size:.72rem;
+    transition:.15s;
+  }
+  .side-foot button:hover{color:var(--text);border-color:var(--line-2);background:var(--panel-3)}
+
+  /* ============================================================
+     لوحة القائمة
+     ============================================================ */
+  .list-pane{
+    width:308px;
+    flex:none;
+    display:flex;
+    flex-direction:column;
+    border-inline-end:1px solid var(--line);
+    background:rgba(13,18,26,.6);
+    min-height:0;
+  }
+
+  .list-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:16px 16px 12px;
+    border-bottom:1px solid var(--line);
+  }
+  .list-head h2{
+    flex:1;
+    margin:0;
+    font-size:.92rem;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .icon-btn{
+    width:36px;height:36px;flex:none;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    color:var(--muted);
+    border-radius:10px;
+    font-size:.92rem;
+    display:grid;
+    place-items:center;
+    transition:.15s;
+  }
+  .icon-btn:hover{color:var(--text);background:var(--panel-3);border-color:var(--line-2)}
+  .icon-btn.danger:hover{color:var(--danger);border-color:rgba(248,113,113,.4);background:rgba(248,113,113,.1)}
+  .icon-btn.active{color:var(--accent);border-color:rgba(91,141,239,.45);background:rgba(91,141,239,.12)}
+
+  .menu-btn,.back-btn,.drawer-close{display:none}
+
+  .notes-list{
+    flex:1;
+    overflow-y:auto;
+    padding:12px;
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+  }
+  .notes-list::-webkit-scrollbar{width:7px}
+  .notes-list::-webkit-scrollbar-thumb{background:#2b3442;border-radius:7px}
+
+  .note-card{
+    position:relative;
+    padding:12px 14px 11px;
+    border-radius:13px;
+    border:1px solid var(--line);
+    background:var(--panel);
+    cursor:pointer;
+    transition:.15s;
+    overflow:hidden;
+    animation:cardIn .22s ease both;
+  }
+  @keyframes cardIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+  .note-card::before{
+    content:"";
+    position:absolute;
+    inset-block:0;
+    inset-inline-start:0;
+    width:3px;
+    background:var(--c,var(--accent));
+    opacity:.85;
+  }
+  .note-card:hover{border-color:var(--line-2);background:var(--panel-2);transform:translateY(-1px)}
+  .note-card.active{
+    border-color:var(--accent);
+    background:linear-gradient(180deg,rgba(91,141,239,.12),rgba(91,141,239,.04));
+    box-shadow:0 6px 22px rgba(91,141,239,.16);
+  }
+
+  .card-top{display:flex;align-items:center;gap:7px;margin-bottom:5px}
+  .card-title{
+    flex:1;
+    font-size:.86rem;
+    font-weight:600;
+    line-height:1.4;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .note-card:not(.has-title) .card-title{color:var(--muted);font-weight:400;font-style:italic}
+  .card-pin{font-size:.72rem;opacity:.9}
+
+  .card-preview{
+    font-size:.76rem;
+    color:var(--muted);
+    line-height:1.65;
+    display:-webkit-box;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    margin-bottom:8px;
+  }
+
+  .card-foot{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:.66rem;
+    color:var(--dim);
+  }
+  .card-date{flex:1}
+  .card-tag{
+    padding:2px 8px;
+    border-radius:999px;
+    background:rgba(91,141,239,.13);
+    color:#8fb0ff;
+    max-width:110px;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+
+  .list-empty{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:30px 20px;
+    text-align:center;
+    color:var(--muted);
+  }
+  .list-empty .ico{font-size:2.4rem;opacity:.35}
+  .list-empty p{margin:0;font-size:.82rem;line-height:1.7}
+  .list-empty button{
+    margin-top:8px;
+    padding:9px 18px;
+    border-radius:10px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    font-size:.78rem;
+    color:var(--text);
+  }
+  .list-empty button:hover{border-color:var(--accent)}
+
+  /* ============================================================
+     لوحة المحرر
+     ============================================================ */
+  .editor-pane{
+    flex:1;
+    min-width:0;
+    display:flex;
+    flex-direction:column;
+    background:rgba(17,22,31,.55);
+    min-height:0;
+  }
+
+  .editor-empty{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:14px;
+    padding:40px;
+    text-align:center;
+    color:var(--muted);
+  }
+  .editor-empty .big{font-size:4.5rem;opacity:.18;line-height:1}
+  .editor-empty h3{margin:0;font-size:1.05rem;font-weight:600;color:var(--text);opacity:.65}
+  .editor-empty p{margin:0;font-size:.85rem;line-height:1.8;max-width:320px}
+  .editor-empty kbd{
+    padding:2px 7px;
+    border-radius:5px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    font-family:ui-monospace,monospace;
+    font-size:.78em;
+    color:var(--text);
+  }
+
+  .editor{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    animation:fadeIn .2s ease both;
+  }
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+  .editor-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding:14px 18px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .save-status{
+    flex:1;
+    font-size:.73rem;
+    color:var(--dim);
+    transition:.2s;
+  }
+  .save-status.saving{color:var(--accent)}
+
+  .editor-body{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    min-height:0;
+    padding:22px 26px 10px;
+    gap:12px;
+  }
+
+  .title-input{
+    width:100%;
+    padding:0;
+    border:none;
+    background:none;
+    font-size:1.5rem;
+    font-weight:600;
+    line-height:1.4;
+    color:var(--text);
+  }
+  .title-input::placeholder{color:var(--dim);font-weight:400}
+
+  .meta-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+    padding-bottom:10px;
+    border-bottom:1px solid var(--line);
+  }
+
+  .tag-input{
+    width:150px;
+    padding:7px 12px;
+    border-radius:9px;
+    border:1px solid var(--line);
+    background:var(--panel-2);
+    font-size:.76rem;
+    transition:.15s;
+  }
+  .tag-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(91,141,239,.13)}
+  .tag-input::placeholder{color:var(--dim)}
+
+  .colors{display:flex;gap:7px;margin-inline-start:auto}
+  .color-dot{
+    width:20px;height:20px;
+    border-radius:50%;
+    border:2px solid transparent;
+    padding:0;
+    transition:.15s;
+    position:relative;
+  }
+  .color-dot::after{
+    content:"";
+    position:absolute;
+    inset:-4px;
+    border-radius:50%;
+    border:2px solid transparent;
+    transition:.15s;
+  }
+  .color-dot:hover{transform:scale(1.15)}
+  .color-dot.active::after{border-color:currentColor;opacity:.6}
+  .color-dot.active{transform:scale(1.1)}
+
+  .body-input{
+    flex:1;
+    min-height:0;
+    width:100%;
+    padding:0;
+    border:none;
+    background:none;
+    resize:none;
+    font-size:.94rem;
+    line-height:2;
+    color:var(--text);
+  }
+  .body-input::placeholder{color:var(--dim)}
+
+  .editor-foot{
+    display:flex;
+    align-items:center;
+    gap:14px;
+    padding:11px 26px;
+    border-top:1px solid var(--line);
+    font-size:.7rem;
+    color:var(--dim);
+  }
+  .editor-foot #metaWords{margin-inline-start:auto}
+
+  /* ============================================================
+     التوست
+     ============================================================ */
+  .toast{
+    position:fixed;
+    bottom:26px;
+    left:50%;
+    transform:translateX(-50%) translateY(140px);
+    display:flex;
+    align-items:center;
+    gap:11px;
+    padding:13px 20px;
+    border-radius:14px;
+    background:var(--panel-2);
+    border:1px solid var(--line-2);
+    box-shadow:0 18px 50px rgba(0,0,0,.65);
+    font-size:.83rem;
+    z-index:200;
+    transition:transform .38s cubic-bezier(.34,1.56,.64,1);
+    max-width:92vw;
+  }
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  .toast .t-emoji{font-size:1.1rem}
+  .toast .t-msg{flex:1}
+  .toast .t-undo{
+    padding:5px 12px;
+    border-radius:8px;
+    border:1px solid rgba(91,141,239,.45);
+    background:rgba(91,141,239,.15);
+    color:#a9c2ff;
+    font-size:.76rem;
+    font-weight:600;
+  }
+  .toast .t-undo:hover{background:rgba(91,141,239,.28)}
+
+  /* ============================================================
+     الطبقة الساترة للدرج
+     ============================================================ */
+  .drawer-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(3,6,11,.6);
+    backdrop-filter:blur(4px);
+    z-index:55;
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .28s;
+  }
+  .drawer-overlay.show{opacity:1;pointer-events:auto}
+
+  /* ============================================================
+     التجاوب
+     ============================================================ */
+  @media (max-width: 1024px){
+    .sidebar{
+      position:fixed;
+      inset-block:0;
+      inset-inline-start:0;
+      z-index:60;
+      width:280px;
+      transform:translateX(105%);
+      transition:transform .3s cubic-bezier(.4,0,.2,1);
+      box-shadow:-24px 0 70px rgba(0,0,0,.65);
+    }
+    .sidebar.open{transform:translateX(0)}
+    .menu-btn{display:grid}
+    .drawer-close{display:grid;margin-inline-start:auto}
+    .brand{flex:1}
+  }
+
+  @media (max-width: 760px){
+    .list-pane{width:100%}
+    .editor-pane{display:none}
+    .app.editing .list-pane{display:none}
+    .app.editing .editor-pane{display:flex}
+    .back-btn{display:grid}
+    .editor-body{padding:18px 16px 8px}
+    .title-input{font-size:1.25rem}
+    .editor-head{padding:12px 14px}
+    .editor-foot{padding:10px 16px;flex-wrap:wrap;gap:8px}
+    .list-head{padding:13px 14px 10px}
+    .notes-list{padding:10px}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.01ms !important;transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+
+  <!-- ===== الشريط الجانبي ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-head">
+      <div class="logo">📝</div>
+      <div class="brand">
+        <h1>ملاحظاتي</h1>
+        <p id="sideCount">٠ ملاحظة</p>
+      </div>
+      <button class="icon-btn drawer-close" id="drawerClose" aria-label="إغلاق القائمة">✕</button>
+    </div>
+
+    <button class="new-btn" id="newBtn"><span>＋</span> ملاحظة جديدة</button>
+
+    <div class="side-search">
+      <span>🔍</span>
+      <input type="search" id="searchInput" placeholder="ابحث في الملاحظات…" autocomplete="off">
+    </div>
+
+    <nav class="filters" id="filters">
+      <button data-filter="all" class="active">📋 كل الملاحظات</button>
+      <button data-filter="pinned">📌 المثبتة</button>
+      <button data-filter="today">📅 اليوم</button>
+      <button data-filter="week">🗓 آخر ٧ أيام</button>
+    </nav>
+
+    <div class="tags-section">
+      <div class="tags-title">الوسوم</div>
+      <div class="tags-list" id="tagsList"></div>
+    </div>
+
+    <div class="side-foot">
+      <button id="exportBtn" title="تصدير كل الملاحظات إلى ملف JSON">⬇ تصدير</button>
+      <button id="importBtn" title="استيراد ملاحظات من ملف JSON">⬆ استيراد</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </aside>
+
+  <div class="drawer-overlay" id="overlay"></div>
+
+  <!-- ===== لوحة القائمة ===== -->
+  <main class="list-pane">
+    <div class="list-head">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="فتح القائمة">☰</button>
+      <h2 id="listTitle">كل الملاحظات</h2>
+      <button class="icon-btn" id="sortBtn" title="تغيير الترتيب">↕</button>
+    </div>
+    <div class="notes-list" id="notesList"></div>
+  </main>
+
+  <!-- ===== لوحة المحرر ===== -->
+  <section class="editor-pane">
+
+    <div class="editor-empty" id="editorEmpty">
+      <div class="big">🗒️</div>
+      <h3>لا توجد ملاحظة مفتوحة</h3>
+      <p>
+        اختر ملاحظة من القائمة، أو أنشئ واحدة جديدة.
+        يمكنك أيضًا الضغط على <kbd>Ctrl</kbd> + <kbd>N</kbd> لإنشاء ملاحظة فورًا.
+      </p>
+    </div>
+
+    <div class="editor" id="editor" hidden>
+      <header class="editor-head">
+        <button class="icon-btn back-btn" id="backBtn" aria-label="رجوع">→</button>
+        <div class="save-status" id="saveStatus">محفوظ ✓</div>
+        <button class="icon-btn" id="pinBtn" title="تثبيت الملاحظة" aria-label="تثبيت">📌</button>
+        <button class="icon-btn danger" id="deleteBtn" title="حذف الملاحظة" aria-label="حذف">🗑</button>
+      </header>
+
+      <div class="editor-body">
+        <input type="text" class="title-input" id="titleInput"
+               placeholder="عنوان الملاحظة…" maxlength="120" autocomplete="off">
+
+        <div class="meta-row">
+          <input type="text" class="tag-input" id="tagInput"
+                 placeholder="# وسم" maxlength="24" autocomplete="off">
+          <div class="colors" id="colors" role="group" aria-label="لون الملاحظة"></div>
+        </div>
+
+        <textarea class="body-input" id="bodyInput"
+                  placeholder="ابدأ الكتابة هنا…"></textarea>
+      </div>
+
+      <footer class="editor-foot">
+        <span id="metaDate"></span>
+        <span id="metaWords"></span>
+      </footer>
+    </div>
+
+  </section>
+</div>
+
+<!-- ===== التوست ===== -->
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ============================================================
+     الثوابت
+     ============================================================ */
+  const STORE = "notes-app-v3";
+
+  const COLORS = [
+    { hex: "#5b8def", name: "أزرق" },
+    { hex: "#9b6bff", name: "بنفسجي" },
+    { hex: "#2dd4a7", name: "أخضر" },
+    { hex: "#fbbf24", name: "ذهبي" },
+    { hex: "#f87171", name: "أحمر" },
+    { hex: "#64748b", name: "رمادي" }
+  ];
+  const HEXES = COLORS.map(function (c) { return c.hex; });
+
+  const SORTS = [
+    { key: "updated", label: "آخر تعديل" },
+    { key: "created", label: "تاريخ الإنشاء" },
+    { key: "title",   label: "العنوان (أبجدي)" }
+  ];
+
+  /* ============================================================
+     الحالة
+     ============================================================ */
+  let notes = [];
+  let selectedId = null;
+  let query = "";
+  let filter = "all";
+  let activeTag = null;
+  let sortKey = "updated";
+
+  let saveTimer = null;
+  let saveStatusTimer = null;
+  let toastTimer = null;
+
+  /* ============================================================
+     عناصر الواجهة
+     ============================================================ */
+  const app          = document.getElementById("app");
+  const sidebar      = document.getElementById("sidebar");
+  const overlay      = document.getElementById("overlay");
+  const menuBtn      = document.getElementById("menuBtn");
+  const drawerClose  = document.getElementById("drawerClose");
+  const newBtn       = document.getElementById("newBtn");
+  const searchInput  = document.getElementById("searchInput");
+  const filtersEl    = document.getElementById("filters");
+  const tagsList     = document.getElementById("tagsList");
+  const sideCount    = document.getElementById("sideCount");
+  const listTitle    = document.getElementById("listTitle");
+  const notesList    = document.getElementById("notesList");
+  const sortBtn      = document.getElementById("sortBtn");
+  const editorEmpty  = document.getElementById("editorEmpty");
+  const editor       = document.getElementById("editor");
+  const backBtn      = document.getElementById("backBtn");
+  const saveStatus   = document.getElementById("saveStatus");
+  const pinBtn       = document.getElementById("pinBtn");
+  const deleteBtn    = document.getElementById("deleteBtn");
+  const titleInput   = document.getElementById("titleInput");
+  const tagInput     = document.getElementById("tagInput");
+  const colorsEl     = document.getElementById("colors");
+  const bodyInput    = document.getElementById("bodyInput");
+  const metaDate     = document.getElementById("metaDate");
+  const metaWords    = document.getElementById("metaWords");
+  const exportBtn    = document.getElementById("exportBtn");
+  const importBtn    = document.getElementById("importBtn");
+  const importFile   = document.getElementById("importFile");
+  const toastEl      = document.getElementById("toast");
+
+  /* ============================================================
+     أدوات مساعدة
+     ============================================================ */
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  function arNum(n) {
+    return String(n).replace(/\d/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[d]; });
+  }
+
+  function startOfToday() {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  }
+
+  function isSameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() &&
+           a.getMonth() === b.getMonth() &&
+           a.getDate() === b.getDate();
+  }
+
+  function relDate(ts) {
+    const d = new Date(ts);
+    const now = new Date();
+    const diff = now - d;
+
+    if (diff < 0) return "الآن";
+    if (diff < 60 * 1000) return "الآن";
+    if (diff < 60 * 60 * 1000) {
+      const m = Math.floor(diff / 60000);
+      return "قبل " + arNum(m) + (m === 1 ? " دقيقة" : m === 2 ? " دقيقتين" : " دقائق");
+    }
+    if (isSameDay(d, now)) {
+      return d.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+    }
+    const yest = new Date(now);
+    yest.setDate(now.getDate() - 1);
+    if (isSameDay(d, yest)) return "أمس";
+    return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" });
+  }
+
+  function fullDate(ts) {
+    return new Date(ts).toLocaleDateString("ar-EG", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+  }
+
+  function countWords(text) {
+    const t = (text || "").trim();
+    if (!t) return 0;
+    return t.split(/\s+/).length;
+  }
+
+  /* ============================================================
+     التخزين
+     ============================================================ */
+  function sanitizeNote(raw) {
+    const n = raw && typeof raw === "object" ? raw : {};
+    const now = Date.now();
+    return {
+      id: typeof n.id === "string" && n.id ? n.id : uid(),
+      title: typeof n.title === "string" ? n.title.slice(0, 120) : "",
+      body: typeof n.body === "string" ? n.body : "",
+      tag: typeof n.tag === "string" ? n.tag.slice(0, 24) : "",
+      color: HEXES.indexOf(n.color) !== -1 ? n.color : HEXES[0],
+      pinned: !!n.pinned,
+      createdAt: Number.isFinite(n.createdAt) ? n.createdAt : now,
+      updatedAt: Number.isFinite(n.updatedAt) ? n.updatedAt : (Number.isFinite(n.createdAt) ? n.createdAt : now)
+    };
+  }
+
+  function load() {
+    let raw = null;
+    try { raw = localStorage.getItem(STORE); } catch (_) {}
+
+    if (raw === null) {
+      // أول تشغيل: أنشئ ملاحظة ترحيبية
+      notes = [sanitizeNote({
+        title: "مرحبًا بك في ملاحظاتي 👋",
+        body:
+          "هذا تطبيق ملاحظات كامل يعمل داخل صفحة HTML واحدة.\n\n" +
+          "أشياء يمكنك فعلها:\n" +
+          "• اضغط «＋ ملاحظة جديدة» لإنشاء ملاحظة.\n" +
+          "• ثبّت المهمات بالضغط على 📌.\n" +
+          "• أضف وسمًا (مثل: دراسة، عمل، أفكار) لتنظيم ملاحظاتك.\n" +
+          "• اختر لونًا من النقاط الملونة.\n" +
+          "• ابحث في العناوين والنصوص والوسوم.\n" +
+          "• صدّر ملاحظاتك إلى ملف JSON، أو استوردها لاحقًا.\n\n" +
+          "كل شيء يُحفظ تلقائيًا في متصفحك — لا خادم، ولا حساب.",
+        tag: "ترحيب",
+        color: "#5b8def",
+        pinned: true
+      })];
+      save(true);
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      notes = Array.isArray(parsed) ? parsed.map(sanitizeNote) : [];
+    } catch (_) {
+      notes = [];
+    }
+  }
+
+  function save(immediate) {
+    clearTimeout(saveTimer);
+    const doSave = function () {
+      try {
+        localStorage.setItem(STORE, JSON.stringify(notes));
+      } catch (_) {
+        showToast("تعذّر الحفظ — مساحة التخزين ممتلئة", "⚠️");
+      }
+    };
+    if (immediate) doSave();
+    else saveTimer = setTimeout(doSave, 250);
+  }
+
+  /* ============================================================
+     التوست
+     ============================================================ */
+  function showToast(msg, emoji, undoFn) {
+    toastEl.innerHTML = "";
+
+    const e = document.createElement("span");
+    e.className = "t-emoji";
+    e.textContent = emoji || "✅";
+
+    const m = document.createElement("span");
+    m.className = "t-msg";
+    m.textContent = msg;
+
+    toastEl.appendChild(e);
+    toastEl.appendChild(m);
+
+    if (typeof undoFn === "function") {
+      const b = document.createElement("button");
+      b.className = "t-undo";
+      b.textContent = "تراجع";
+      b.addEventListener("click", function () {
+        undoFn();
+        toastEl.classList.remove("show");
+      });
+      toastEl.appendChild(b);
+    }
+
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      toastEl.classList.remove("show");
+    }, typeof undoFn === "function" ? 5200 : 2400);
+  }
+
+  /* ============================================================
+     الفلترة والترتيب
+     ============================================================ */
+  function getFiltered() {
+    let arr = notes.slice();
+
+    if (filter === "pinned") {
+      arr = arr.filter(function (n) { return n.pinned; });
+    } else if (filter === "today") {
+      const s = startOfToday();
+      arr = arr.filter(function (n) { return n.updatedAt >= s; });
+    } else if (filter === "week") {
+      const s = Date.now() - 7 * 86400000;
+      arr = arr.filter(function (n) { return n.updatedAt >= s; });
+    }
+
+    if (activeTag) {
+      arr = arr.filter(function (n) { return (n.tag || "").trim() === activeTag; });
+    }
+
+    if (query) {
+      const q = query.toLowerCase();
+      arr = arr.filter(function (n) {
+        return (n.title + " " + n.body + " " + n.tag).toLowerCase().indexOf(q) !== -1;
+      });
+    }
+
+    const pinWeight = function (n) { return n.pinned ? 0 : 1; };
+
+    arr.sort(function (a, b) {
+      const p = pinWeight(a) - pinWeight(b);
+      if (p !== 0) return p;
+
+      if (sortKey === "title") {
+        return (a.title || "").localeCompare(b.title || "", "ar");
+      }
+      if (sortKey === "created") {
+        return b.createdAt - a.createdAt;
+      }
+      return b.updatedAt - a.updatedAt;
+    });
+
+    return arr;
+  }
+
+  /* ============================================================
+     عرض القائمة
+     ============================================================ */
+  function makeCard(n) {
+    const card = document.createElement("article");
+    card.className = "note-card" + (n.id === selectedId ? " active" : "") + (n.title ? " has-title" : "");
+    card.setAttribute("role", "button");
+    card.setAttribute("tabindex", "0");
+    card.style.setProperty("--c", n.color);
+    card.dataset.id = n.id;
+
+    const top = document.createElement("div");
+    top.className = "card-top";
+
+    const title = document.createElement("span");
+    title.className = "card-title";
+    title.textContent = n.title || "بدون عنوان";
+    top.appendChild(title);
+
+    if (n.pinned) {
+      const pin = document.createElement("span");
+      pin.className = "card-pin";
+      pin.textContent = "📌";
+      top.appendChild(pin);
+    }
+
+    const preview = document.createElement("div");
+    preview.className = "card-preview";
+    const cleanBody = (n.body || "").replace(/\s+/g, " ").trim();
+    preview.textContent = cleanBody ? cleanBody.slice(0, 110) : "لا يوجد نص";
+
+    const foot = document.createElement("div");
+    foot.className = "card-foot";
+
+    const date = document.createElement("span");
+    date.className = "card-date";
+    date.textContent = relDate(n.updatedAt);
+    foot.appendChild(date);
+
+    if (n.tag) {
+      const tag = document.createElement("span");
+      tag.className = "card-tag";
+      tag.textContent = n.tag;
+      foot.appendChild(tag);
+    }
+
+    card.appendChild(top);
+    card.appendChild(preview);
+    card.appendChild(foot);
+
+    card.addEventListener("click", function () { openNote(n.id); });
+    card.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openNote(n.id);
+      }
+    });
+
+    return card;
+  }
+
+  function renderList() {
+    const arr = getFiltered();
+
+    // عنوان اللوحة
+    let title = "كل الملاحظات";
+    if (filter === "pinned") title = "المثبتة";
+    else if (filter === "today") title = "اليوم";
+    else if (filter === "week") title = "آخر ٧ أيام";
+
+    if (activeTag) title = "وسم: " + activeTag;
+    if (query) title = "نتائج البحث";
+
+    listTitle.textContent = title;
+
+    notesList.innerHTML = "";
+
+    if (arr.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "list-empty";
+
+      const ico = document.createElement("div");
+      ico.className = "ico";
+      ico.textContent = notes.length === 0 ? "🗒️" : "🔍";
+
+      const p = document.createElement("p");
+      if (notes.length === 0) {
+        p.textContent = "لا توجد ملاحظات بعد. ابدأ بإنشاء أول ملاحظة لك.";
+      } else if (query) {
+        p.textContent = "لا توجد نتائج مطابقة لبحثك.";
+      } else {
+        p.textContent = "لا توجد ملاحظات في هذا القسم.";
+      }
+
+      empty.appendChild(ico);
+      empty.appendChild(p);
+
+      if (notes.length === 0) {
+        const btn = document.createElement("button");
+        btn.textContent = "＋ إنشاء ملاحظة";
+        btn.addEventListener("click", createNote);
+        empty.appendChild(btn);
+      }
+
+      notesList.appendChild(empty);
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    arr.forEach(function (n) { frag.appendChild(makeCard(n)); });
+    notesList.appendChild(frag);
+  }
+
+  /* ============================================================
+     عرض الوسوم
+     ============================================================ */
+  function renderTags() {
+    const map = new Map();
+    notes.forEach(function (n) {
+      const t = (n.tag || "").trim();
+      if (t) map.set(t, (map.get(t) || 0) + 1);
+    });
+
+    tagsList.innerHTML = "";
+
+    if (map.size === 0) {
+      const span = document.createElement("span");
+      span.style.cssText = "font-size:.72rem;color:var(--dim);padding:4px 10px";
+      span.textContent = "لا وسوم بعد";
+      tagsList.appendChild(span);
+      return;
+    }
+
+    Array.from(map.entries())
+      .sort(function (a, b) { return b[1] - a[1]; })
+      .forEach(function (entry) {
+        const tag = entry[0];
+        const count = entry[1];
+
+        const btn = document.createElement("button");
+        btn.className = "tag-chip" + (activeTag === tag ? " active" : "");
+
+        const t = document.createElement("span");
+        t.textContent = tag;
+
+        const c = document.createElement("span");
+        c.className = "cnt";
+        c.textContent = arNum(count);
+
+        btn.appendChild(t);
+        btn.appendChild(c);
+
+        btn.addEventListener("click", function () {
+          activeTag = activeTag === tag ? null : tag;
+          render();
+          if (window.matchMedia("(max-width: 1024px)").matches) closeDrawer();
+        });
+
+        tagsList.appendChild(btn);
+      });
+  }
+
+  /* ============================================================
+     عرض المحرر
+     ============================================================ */
+  function renderColors(currentHex) {
+    colorsEl.innerHTML = "";
+
+    COLORS.forEach(function (c) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "color-dot" + (c.hex === currentHex ? " active" : "");
+      b.style.background = c.hex;
+      b.style.color = c.hex;
+      b.title = c.name;
+      b.setAttribute("aria-label", "اللون " + c.name);
+
+      b.addEventListener("click", function () {
+        const n = getCurrent();
+        if (!n) return;
+        n.color = c.hex;
+        n.updatedAt = Date.now();
+        save();
+        flashSave();
+        renderColors(c.hex);
+        renderList();
+      });
+
+      colorsEl.appendChild(b);
+    });
+  }
+
+  function updateMeta(n) {
+    metaDate.textContent = "أُنشئت: " + fullDate(n.createdAt) +
+      (n.updatedAt !== n.createdAt ? " · عُدّلت: " + relDate(n.updatedAt) : "");
+
+    const words = countWords(n.title) + countWords(n.body);
+    const chars = (n.title + n.body).length;
+    metaWords.textContent = arNum(words) + " كلمة · " + arNum(chars) + " حرف";
+  }
+
+  function renderEditor() {
+    if (!selectedId) {
+      editor.hidden = true;
+      editorEmpty.hidden = false;
+      app.classList.remove("editing");
+      return;
+    }
+
+    const n = getCurrent();
+    if (!n) {
+      selectedId = null;
+      renderEditor();
+      return;
+    }
+
+    editorEmpty.hidden = true;
+    editor.hidden = false;
+
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      app.classList.add("editing");
+    }
+
+    titleInput.value = n.title;
+    tagInput.value = n.tag;
+    bodyInput.value = n.body;
+
+    pinBtn.classList.toggle("active", n.pinned);
+
+    renderColors(n.color);
+    updateMeta(n);
+    saveStatus.textContent = "محفوظ ✓";
+    saveStatus.classList.remove("saving");
+  }
+
+  function render() {
+    sideCount.textContent = arNum(notes.length) + " ملاحظة";
+    renderTags();
+    renderList();
+    renderEditor();
+  }
+
+  /* ============================================================
+     عمليات الملاحظات
+     ============================================================ */
+  function getCurrent() {
+    if (!selectedId) return null;
+    return notes.find(function (n) { return n.id === selectedId; }) || null;
+  }
+
+  function createNote() {
+    const n = sanitizeNote({
+      title: "",
+      body: "",
+      tag: activeTag || "",
+      color: HEXES[Math.floor(Math.random() * HEXES.length)]
+    });
+
+    notes.unshift(n);
+    selectedId = n.id;
+
+    save(true);
+    render();
+
+    // ركّز على العنوان
+    setTimeout(function () {
+      titleInput.focus();
+    }, 80);
+
+    if (window.matchMedia("(max-width: 1024px)").matches) closeDrawer();
+  }
+
+  function openNote(id) {
+    if (selectedId === id) return;
+    selectedId = id;
+    saveStatus.textContent = "محفوظ ✓";
+    renderList();
+    renderEditor();
+  }
+
+  function closeNote() {
+    selectedId = null;
+    app.classList.remove("editing");
+    renderList();
+    renderEditor();
+  }
+
+  function deleteNote(id) {
+    const idx = notes.findIndex(function (n) { return n.id === id; });
+    if (idx === -1) return;
+
+    const removed = notes[idx];
+
+    if (removed.title.trim() || removed.body.trim()) {
+      if (!confirm("هل تريد حذف هذه الملاحظة؟")) return;
+    }
+
+    notes.splice(idx, 1);
+
+    if (selectedId === id) {
+      selectedId = null;
+      app.classList.remove("editing");
+    }
+
+    save(true);
+    render();
+
+    showToast("تم حذف «" + (removed.title || "بدون عنوان") + "»", "🗑", function () {
+      notes.push(removed);
+      save(true);
+      render();
+      showToast("تم التراجع", "↩️");
+    });
+  }
+
+  function togglePin() {
+    const n = getCurrent();
+    if (!n) return;
+    n.pinned = !n.pinned;
+    n.updatedAt = Date.now();
+    save();
+    flashSave();
+    renderList();
+    renderEditor();
+    showToast(n.pinned ? "تم تثبيت الملاحظة" : "أُلغي التثبيت", "📌");
+  }
+
+  /* ============================================================
+     مؤشر الحفظ
+     ============================================================ */
+  function flashSave() {
+    saveStatus.textContent = "جارٍ الحفظ…";
+    saveStatus.classList.add("saving");
+
+    clearTimeout(saveStatusTimer);
+    saveStatusTimer = setTimeout(function () {
+      saveStatus.textContent = "محفوظ ✓";
+      saveStatus.classList.remove("saving");
+    }, 550);
+  }
+
+  /* ============================================================
+     الدرج (الشريط الجانبي على الشاشات الصغيرة)
+     ============================================================ */
+  function openDrawer() {
+    sidebar.classList.add("open");
+    overlay.classList.add("show");
+  }
+  function closeDrawer() {
+    sidebar.classList.remove("open");
+    overlay.classList.remove("show");
+  }
+
+  /* ============================================================
+     ربط الأحداث
+     ============================================================ */
+  menuBtn.addEventListener("click", openDrawer);
+  drawerClose.addEventListener("click", closeDrawer);
+  overlay.addEventListener("click", closeDrawer);
+  newBtn.addEventListener("click", createNote);
+
+  searchInput.addEventListener("input", function () {
+    query = searchInput.value.trim();
+    renderList();
+  });
+
+  filtersEl.addEventListener("click", function (e) {
+    const btn = e.target.closest("button[data-filter]");
+    if (!btn) return;
+
+    filter = btn.dataset.filter;
+
+    Array.from(filtersEl.children).forEach(function (b) {
+      b.classList.toggle("active", b === btn);
+    });
+
+    renderList();
+
+    if (window.matchMedia("(max-width: 1024px)").matches) closeDrawer();
+  });
+
+  sortBtn.addEventListener("click", function () {
+    const idx = SORTS.findIndex(function (s) { return s.key === sortKey; });
+    const next = SORTS[(idx + 1) % SORTS.length];
+    sortKey = next.key;
+    renderList();
+    showToast("الترتيب حسب: " + next.label, "↕");
+  });
+
+  backBtn.addEventListener("click", closeNote);
+
+  pinBtn.addEventListener("click", togglePin);
+
+  deleteBtn.addEventListener("click", function () {
+    if (selectedId) deleteNote(selectedId);
+  });
+
+  /* ===== تعديل الملاحظة ===== */
+  function bindEditorField(el, field) {
+    el.addEventListener("input", function () {
+      const n = getCurrent();
+      if (!n) return;
+
+      n[field] = el.value;
+      n.updatedAt = Date.now();
+
+      save();
+      flashSave();
+      renderList();
+      updateMeta(n);
+    });
+  }
+
+  bindEditorField(titleInput, "title");
+  bindEditorField(bodyInput, "body");
+
+  tagInput.addEventListener("input", function () {
+    const n = getCurrent();
+    if (!n) return;
+
+    n.tag = tagInput.value.trim();
+    n.updatedAt = Date.now();
+
+    save();
+    flashSave();
+    renderTags();
+    renderList();
+    updateMeta(n);
+  });
+
+  /* ===== تصدير / استيراد ===== */
+  exportBtn.addEventListener("click", function () {
+    if (notes.length === 0) {
+      showToast("لا توجد ملاحظات للتصدير", "ℹ️");
+      return;
+    }
+
+    const blob = new Blob([JSON.stringify(notes, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "notes-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    showToast("تم تصدير " + arNum(notes.length) + " ملاحظة", "⬇");
+  });
+
+  importBtn.addEventListener("click", function () {
+    importFile.click();
+  });
+
+  importFile.addEventListener("change", function () {
+    const file = importFile.files && importFile.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = function () {
+      try {
+        const data = JSON.parse(String(reader.result));
+        if (!Array.isArray(data)) throw new Error("bad format");
+
+        const existingIds = new Set(notes.map(function (n) { return n.id; }));
+        let added = 0;
+
+        data.forEach(function (raw) {
+          const n = sanitizeNote(raw);
+          if (existingIds.has(n.id)) n.id = uid();
+          notes.push(n);
+          added++;
+        });
+
+        save(true);
+        render();
+        showToast("تم استيراد " + arNum(added) + " ملاحظة", "⬆");
+
+      } catch (_) {
+        showToast("الملف غير صالح — تأكد أنه ملف تصدير JSON", "⚠️");
+      }
+
+      importFile.value = "";
+    };
+
+    reader.onerror = function () {
+      showToast("تعذّر قراءة الملف", "⚠️");
+      importFile.value = "";
+    };
+
+    reader.readAsText(file);
+  });
+
+  /* ===== اختصارات لوحة المفاتيح ===== */
+  document.addEventListener("keydown", function (e) {
+    const mod = e.ctrlKey || e.metaKey;
+
+    if (mod && (e.key === "n" || e.key === "N")) {
+      e.preventDefault();
+      createNote();
+      return;
+    }
+
+    if (mod && (e.key === "f" || e.key === "F")) {
+      e.preventDefault();
+      if (window.matchMedia("(max-width: 1024px)").matches) openDrawer();
+      searchInput.focus();
+      searchInput.select();
+      return;
+    }
+
+    if (mod && (e.key === "s" || e.key === "S")) {
+      e.preventDefault();
+      save(true);
+      flashSave();
+      return;
+    }
+
+    if (e.key === "Escape") {
+      if (sidebar.classList.contains("open")) {
+        closeDrawer();
+      } else if (searchInput === document.activeElement && searchInput.value) {
+        searchInput.value = "";
+        query = "";
+        renderList();
+      } else if (window.matchMedia("(max-width: 760px)").matches && app.classList.contains("editing")) {
+        closeNote();
+      }
+    }
+  });
+
+  /* ===== مزامنة عند تغيّر حجم النافذة ===== */
+  window.addEventListener("resize", function () {
+    if (!window.matchMedia("(max-width: 1024px)").matches) {
+      closeDrawer();
+    }
+    if (window.matchMedia("(max-width: 760px)").matches) {
+      if (selectedId) app.classList.add("editing");
+    } else {
+      app.classList.remove("editing");
+    }
+  });
+
+  /* ===== حفظ عند إغلاق الصفحة ===== */
+  window.addEventListener("beforeunload", function () { save(true); });
+
+  /* ============================================================
+     الإقلاع
+     ============================================================ */
+  load();
+  render();
+
+  // افتح أول ملاحظة تلقائيًا على الشاشات الكبيرة
+  if (notes.length > 0 && window.matchMedia("(min-width: 761px)").matches) {
+    const first = getFiltered()[0];
+    if (first) openNote(first.id);
+  }
+})();
+</script>
+</body>
+</html>

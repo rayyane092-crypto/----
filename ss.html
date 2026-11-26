@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>آلة حاسبة</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      background: radial-gradient(circle at 30% 0%, #2a303b 0%, #12141a 62%);
+      color: #e8e6e3;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    .wrap { width: min(370px, 100%); }
+
+    .title {
+      margin: 0 0 1rem;
+      font-size: 1.05rem;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-align: center;
+      color: #9aa2b1;
+    }
+
+    /* ---------- البطاقة ---------- */
+    .calculator {
+      direction: ltr;               /* ترتيب الأزرار كما في الآلات الحاسبة */
+      background: #1b1f27;
+      border: 1px solid #2c323d;
+      border-radius: 20px;
+      padding: 1rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55),
+                  inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    }
+
+    /* ---------- الشاشة ---------- */
+    .screen {
+      background: #101319;
+      border-radius: 14px;
+      padding: 0.85rem 1rem 1rem;
+      margin-bottom: 0.9rem;
+      text-align: right;
+      overflow: hidden;
+    }
+
+    .expression {
+      min-height: 1.3em;
+      font-size: 0.92rem;
+      color: #7c8494;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .display {
+      display: block;
+      font-size: clamp(2rem, 8vw, 2.6rem);
+      font-weight: 300;
+      line-height: 1.2;
+      color: #f4f2ee;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 0.15s;
+    }
+
+    .display.is-error {
+      color: #e28a7a;
+      font-size: 1.5rem;
+    }
+
+    /* ---------- لوحة الأزرار ---------- */
+    .keys {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.55rem;
+    }
+
+    button {
+      font: inherit;
+      font-size: 1.15rem;
+      padding: 0.85rem 0;
+      border: 1px solid #2f3541;
+      border-radius: 12px;
+      background: #242a34;
+      color: #eae7e2;
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+
+    button:hover  { background: #2d3441; border-color: #3b4353; }
+    button:active { transform: translateY(1px) scale(0.985); background: #353d4c; }
+
+    button:focus-visible {
+      outline: 2px solid #e0a45e;
+      outline-offset: 2px;
+    }
+
+    /* أزرار الوظائف */
+    .fn {
+      background: #1f242e;
+      color: #b6bdca;
+      font-size: 1.05rem;
+    }
+    .fn:hover { background: #262c38; }
+
+    /* أزرار العمليات */
+    .op {
+      color: #e0a45e;
+      font-size: 1.3rem;
+      background: #2a3039;
+    }
+    .op:hover { background: #333a46; }
+
+    /* زر يساوي */
+    .eq {
+      background: linear-gradient(180deg, #e6ab63, #cf8b3d);
+      border-color: transparent;
+      color: #1a1c20;
+      font-weight: 600;
+      font-size: 1.3rem;
+    }
+    .eq:hover { filter: brightness(1.07); }
+
+    /* ---------- تلميح ---------- */
+    .hint {
+      margin: 1rem 0 0;
+      font-size: 0.78rem;
+      line-height: 1.8;
+      text-align: center;
+      color: #78808f;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1 class="title">آلة حاسبة</h1>
+
+    <div class="calculator">
+      <div class="screen">
+        <div class="expression" id="expression">&nbsp;</div>
+        <output class="display" id="display" aria-live="polite">0</output>
+      </div>
+
+      <div class="keys">
+        <button type="button" class="fn" data-action="clear" aria-label="مسح الكل">AC</button>
+        <button type="button" class="fn" data-action="back" aria-label="حذف آخر رقم">⌫</button>
+        <button type="button" class="fn" data-action="percent" aria-label="نسبة مئوية">%</button>
+        <button type="button" class="op" data-op="÷" aria-label="قسمة">÷</button>
+
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" class="op" data-op="×" aria-label="ضرب">×</button>
+
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" class="op" data-op="-" aria-label="طرح">−</button>
+
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" class="op" data-op="+" aria-label="جمع">+</button>
+
+        <button type="button" class="fn" data-action="sign" aria-label="تغيير الإشارة">±</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="button" data-action="dot" aria-label="فاصلة عشرية">.</button>
+        <button type="button" class="eq" data-action="equals" aria-label="يساوي">=</button>
+      </div>
+    </div>
+
+    <p class="hint">
+      يمكنك استخدام لوحة المفاتيح: الأرقام و <span dir="ltr">+ − * /</span>،
+      <span dir="ltr">Enter</span> للحساب، <span dir="ltr">Backspace</span> للحذف،
+      <span dir="ltr">Esc</span> للمسح.
+    </p>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const displayEl   = document.getElementById("display");
+      const expressionEl = document.getElementById("expression");
+      const buttons     = document.querySelectorAll(".keys button");
+
+      const MAX_LEN = 16;
+
+      let currentInput     = "0";   // الرقم الذي يُكتب الآن (نص)
+      let accumulator      = null;  // الرقم المتراكم
+      let pendingOp        = null;  // العملية المعلّقة
+      let resetOnNextDigit = false; // الرقم القادم يبدأ من جديد
+      let justEvaluated    = false; // تم الضغط على =
+      let lastOp           = null;  // لتكرار العملية عند الضغط على = مجددًا
+      let lastOperand      = null;
+      let isError          = false;
+      let expressionText   = "";
+
+      /* ---------- أدوات مساعدة ---------- */
+
+      function round(n) {
+        return parseFloat(n.toPrecision(12)); // إزالة أخطاء الفاصلة العائمة
+      }
+
+      function formatNum(n) {
+        if (!Number.isFinite(n)) return "خطأ";
+        return new Intl.NumberFormat("en-US", {
+          maximumFractionDigits: 12
+        }).format(round(n));
+      }
+
+      function resultToString(n) {
+        return String(round(n));
+      }
+
+      function render() {
+        displayEl.textContent = currentInput;
+        displayEl.classList.toggle("is-error", isError);
+        expressionEl.textContent = expressionText || "\u00A0";
+
+        // تصغير الخط عند الأرقام الطويلة
+        const len = currentInput.length;
+        displayEl.style.fontSize = isError
+          ? ""
+          : len >= 14 ? "1.35rem"
+          : len >= 11 ? "1.8rem"
+          : "";
+      }
+
+      function compute(a, b, op) {
+        let r;
+        switch (op) {
+          case "+": r = a + b; break;
+          case "-": r = a - b; break;
+          case "×": r = a * b; break;
+          case "÷": r = b === 0 ? NaN : a / b; break;
+          default:  return null;
+        }
+        return Number.isFinite(r) ? round(r) : null;
+      }
+
+      /* ---------- الحالات ---------- */
+
+      function clearAll() {
+        currentInput = "0";
+        accumulator = null;
+        pendingOp = null;
+        resetOnNextDigit = false;
+        justEvaluated = false;
+        lastOp = null;
+        lastOperand = null;
+        isError = false;
+        expressionText = "";
+        render();
+      }
+
+      function showError() {
+        isError = true;
+        currentInput = "خطأ";
+        expressionText = "";
+        accumulator = null;
+        pendingOp = null;
+        justEvaluated = false;
+        resetOnNextDigit = true;
+        render();
+      }
+
+      /* ---------- الإدخال ---------- */
+
+      function inputDigit(d) {
+        if (isError) clearAll();
+        if (justEvaluated) { justEvaluated = false; expressionText = ""; }
+        if (resetOnNextDigit) { currentInput = "0"; resetOnNextDigit = false; }
+
+        if (currentInput.replace("-", "").replace(".", "").length >= MAX_LEN) return;
+
+        if (currentInput === "0")        currentInput = d;
+        else if (currentInput === "-0")  currentInput = "-" + d;
+        else                             currentInput += d;
+
+        render();
+      }
+
+      function inputDot() {
+        if (isError) clearAll();
+        if (justEvaluated) { justEvaluated = false; expressionText = ""; }
+        if (resetOnNextDigit) { currentInput = "0"; resetOnNextDigit = false; }
+
+        if (!currentInput.includes(".")) {
+          currentInput += ".";
+          render();
+        }
+      }
+
+      function backspace() {
+        if (isError) { clearAll(); return; }
+        if (resetOnNextDigit) return; // لا شيء قابل للحذف في المعامل الجديد
+
+        justEvaluated = false;
+        let v = currentInput.slice(0, -1);
+        if (v === "" || v === "-") v = "0";
+        currentInput = v;
+        render();
+      }
+
+      function toggleSign() {
+        if (isError || currentInput === "0") return;
+        currentInput = currentInput.startsWith("-")
+          ? currentInput.slice(1)
+          : "-" + currentInput;
+        render();
+      }
+
+      function percent() {
+        if (isError) return;
+        const v = parseFloat(currentInput);
+        if (!Number.isFinite(v)) return;
+        currentInput = resultToString(v / 100);
+        justEvaluated = false;
+        render();
+      }
+
+      function chooseOperator(op) {
+        if (isError) return;
+        const value = parseFloat(currentInput);
+        if (!Number.isFinite(value)) return;
+
+        // تغيير العملية قبل إدخال الرقم الثاني
+        if (pendingOp !== null && resetOnNextDigit) {
+          pendingOp = op;
+          expressionText = formatNum(accumulator) + " " + op;
+          render();
+          return;
+        }
+
+        if (pendingOp !== null && accumulator !== null) {
+          const result = compute(accumulator, value, pendingOp);
+          if (result === null) { showError(); return; }
+          accumulator = result;
+          currentInput = resultToString(result);
+        } else {
+          accumulator = value;
+          currentInput = resultToString(value);
+        }
+
+        pendingOp = op;
+        resetOnNextDigit = true;
+        justEvaluated = false;
+        expressionText = formatNum(accumulator) + " " + op;
+        render();
+      }
+
+      function equals() {
+        if (isError) return;
+        const value = parseFloat(currentInput);
+        if (!Number.isFinite(value)) { showError(); return; }
+
+        // الضغط على = مرة أخرى يكرّر آخر عملية
+        if (pendingOp === null) {
+          if (justEvaluated && lastOp !== null) {
+            const result = compute(value, lastOperand, lastOp);
+            if (result === null) { showError(); return; }
+            expressionText = formatNum(value) + " " + lastOp + " " + formatNum(lastOperand) + " =";
+            currentInput = resultToString(result);
+            accumulator = result;
+            render();
+          }
+          return;
+        }
+
+        const left = accumulator;
+        const op = pendingOp;
+        const result = compute(left, value, op);
+        if (result === null) { showError(); return; }
+
+        lastOp = op;
+        lastOperand = value;
+        expressionText = formatNum(left) + " " + op + " " + formatNum(value) + " =";
+        currentInput = resultToString(result);
+        accumulator = result;
+        pendingOp = null;
+        resetOnNextDigit = true;
+        justEvaluated = true;
+        render();
+      }
+
+      /* ---------- ربط الأزرار ---------- */
+
+      buttons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const d = btn.dataset;
+
+          if (d.digit !== undefined) { inputDigit(d.digit); return; }
+          if (d.op !== undefined)    { chooseOperator(d.op); return; }
+
+          switch (d.action) {
+            case "clear":   clearAll();   break;
+            case "back":    backspace();  break;
+            case "dot":     inputDot();   break;
+            case "sign":    toggleSign(); break;
+            case "percent": percent();    break;
+            case "equals":  equals();     break;
+          }
+        });
+      });
+
+      /* ---------- لوحة المفاتيح ---------- */
+
+      window.addEventListener("keydown", function (e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+        const k = e.key;
+
+        if (/^[0-9]$/.test(k))                    { e.preventDefault(); inputDigit(k); }
+        else if (k === "." || k === ",")          { e.preventDefault(); inputDot(); }
+        else if (k === "+" || k === "-")          { e.preventDefault(); chooseOperator(k); }
+        else if (k === "*" || k === "x" || k === "X") { e.preventDefault(); chooseOperator("×"); }
+        else if (k === "/")                       { e.preventDefault(); chooseOperator("÷"); }
+        else if (k === "Enter" || k === "=")      { e.preventDefault(); equals(); }
+        else if (k === "Backspace")               { e.preventDefault(); backspace(); }
+        else if (k === "Escape" || k === "Delete" || k.toLowerCase() === "c") { e.preventDefault(); clearAll(); }
+        else if (k === "%")                       { e.preventDefault(); percent(); }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لعبة الثقافة الجزائرية — 5 مستويات 🇩🇿</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  :root{
+    --green:#006233;
+    --green-light:#0a8b4c;
+    --red:#D21034;
+    --ink:#12261c;
+  }
+  body{
+    font-family:'Cairo',system-ui,-apple-system,sans-serif;
+    min-height:100vh;
+    display:grid;
+    place-items:center;
+    padding:16px;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 15% 15%, #0b8a4f 0%, transparent 45%),
+      radial-gradient(circle at 85% 85%, #0a6b3f 0%, transparent 50%),
+      linear-gradient(160deg, #002b18, #00432a 45%, #001c10);
+  }
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:
+      radial-gradient(rgba(255,255,255,.14) 1px, transparent 1px),
+      radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px);
+    background-size:60px 60px, 100px 100px;
+    background-position:0 0, 30px 30px;
+    pointer-events:none;
+  }
+
+  .card{
+    position:relative;
+    width:min(600px,100%);
+    background:#fff;
+    border-radius:26px;
+    padding:30px 26px 26px;
+    box-shadow:0 35px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.06);
+    overflow:hidden;
+  }
+  .card::before{
+    content:"";
+    position:absolute;top:0;left:0;right:0;height:9px;
+    background:linear-gradient(90deg,var(--green) 0 45%,#fff 45% 55%,var(--red) 55% 100%);
+  }
+
+  .screen{display:none;}
+  .screen.active{display:block;animation:fade .38s cubic-bezier(.2,.8,.3,1);}
+  @keyframes fade{
+    from{opacity:0;transform:translateY(14px) scale(.99);}
+    to{opacity:1;transform:none;}
+  }
+
+  .hero{
+    font-size:56px;text-align:center;line-height:1;margin-bottom:14px;
+    filter:drop-shadow(0 8px 16px rgba(0,98,51,.3));
+    animation:float 3s ease-in-out infinite;
+  }
+  @keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-8px);}}
+
+  h1{font-size:1.65rem;font-weight:900;text-align:center;color:var(--green);margin-bottom:10px;line-height:1.3;}
+  .sub{text-align:center;color:#5b6b62;font-size:.95rem;line-height:1.8;margin-bottom:20px;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:22px;}
+  .chip{
+    background:#eef7f1;color:var(--green);border:1.5px solid #d6ebe0;
+    padding:7px 14px;border-radius:999px;font-size:.8rem;font-weight:700;
+  }
+
+  .btn{
+    display:block;width:100%;padding:16px;border:none;border-radius:16px;
+    font-family:inherit;font-size:1.05rem;font-weight:900;color:#fff;cursor:pointer;
+    background:linear-gradient(135deg,var(--green-light),var(--green));
+    box-shadow:0 10px 22px rgba(0,98,51,.32);
+    transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  }
+  .btn:hover{transform:translateY(-2px);box-shadow:0 14px 28px rgba(0,98,51,.4);filter:brightness(1.06);}
+  .btn:active{transform:translateY(0) scale(.985);}
+  .btn.ghost{
+    background:#f3f7f5;color:#2b4738;box-shadow:none;border:2px solid #e0ebe5;
+  }
+  .btn.ghost:hover{background:#e9f3ee;filter:none;transform:translateY(-1px);}
+  .btn.red{background:linear-gradient(135deg,#e02a4a,var(--red));box-shadow:0 10px 22px rgba(210,16,52,.32);}
+  .btn.small{padding:12px;font-size:.9rem;border-radius:13px;}
+
+  /* ====== المستويات ====== */
+  .levels{display:grid;gap:11px;margin-bottom:18px;}
+  .level{
+    display:flex;align-items:center;gap:13px;
+    padding:15px;border-radius:18px;border:2px solid #e4ece8;background:#f8fbf9;
+    cursor:pointer;transition:.18s;text-align:right;width:100%;font-family:inherit;
+  }
+  .level:hover:not(.locked){border-color:var(--green);background:#eef8f2;transform:translateY(-2px);}
+  .level.locked{opacity:.55;cursor:not-allowed;}
+  .level-icon{
+    font-size:1.6rem;width:46px;height:46px;display:grid;place-items:center;
+    background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);flex:none;
+  }
+  .level-info{flex:1;min-width:0;}
+  .level-name{font-weight:900;font-size:.98rem;color:#12261c;}
+  .level-meta{font-size:.76rem;color:#6b7d73;margin-top:3px;font-weight:700;}
+  .level-badge{
+    font-size:.7rem;padding:4px 10px;border-radius:999px;
+    background:#e6f8ee;color:#0a8b4c;font-weight:900;white-space:nowrap;flex:none;
+  }
+  .level-badge.lock{background:#f1f3f2;color:#8a9a92;}
+  .level-badge.perfect{background:#fff4d6;color:#a97b00;}
+
+  /* ====== اللعب ====== */
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;}
+  .pill{
+    background:#f1f6f3;border:1.5px solid #e0ebe5;color:#41564a;
+    padding:6px 12px;border-radius:999px;font-size:.8rem;font-weight:700;white-space:nowrap;
+  }
+  .score-pill b{color:var(--red);font-size:.95rem;}
+
+  .progress{height:8px;background:#e9f1ec;border-radius:999px;overflow:hidden;margin-bottom:10px;}
+  .progress-fill{
+    height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--green-light),var(--green));
+    transition:width .45s cubic-bezier(.2,.8,.3,1);
+  }
+  .timer{height:6px;background:#e9f1ec;border-radius:999px;overflow:hidden;margin-bottom:20px;}
+  .timer-fill{
+    height:100%;width:100%;border-radius:999px;
+    background:linear-gradient(90deg,#12a15a,#0a8b4c);
+    transition:width .1s linear, background .3s;
+  }
+  .timer-fill.warn{background:linear-gradient(90deg,#f0a500,#e07b00);}
+  .timer-fill.danger{background:linear-gradient(90deg,#e02a4a,#a10c27);}
+
+  .question{font-size:1.12rem;font-weight:900;line-height:1.75;margin-bottom:16px;color:#12261c;min-height:2.6em;}
+
+  .options{display:grid;gap:10px;}
+  .option{
+    width:100%;text-align:right;padding:14px 16px;border-radius:15px;
+    border:2px solid #e4ece8;background:#f8fbf9;font-family:inherit;
+    font-size:.97rem;font-weight:700;color:#1b3227;cursor:pointer;
+    transition:all .18s ease;position:relative;
+  }
+  .option::before{
+    content:"";position:absolute;right:0;top:50%;transform:translateY(-50%);
+    width:5px;height:0;background:var(--green);border-radius:0 4px 4px 0;transition:height .2s ease;
+  }
+  .option:hover:not(.disabled){border-color:var(--green);background:#eef8f2;transform:translateX(-5px);}
+  .option:hover:not(.disabled)::before{height:60%;}
+  .option.correct{background:#e6f8ee;border-color:#12a15a;color:#0a6b37;}
+  .option.correct::before{background:#12a15a;height:60%;}
+  .option.wrong{background:#fdeced;border-color:var(--red);color:#a10c27;animation:shake .35s;}
+  .option.wrong::before{background:var(--red);height:60%;}
+  @keyframes shake{0%,100%{transform:translateX(0);}25%{transform:translateX(-7px);}75%{transform:translateX(7px);}}
+  .option.disabled{cursor:default;}
+
+  .feedback{min-height:26px;margin-top:13px;text-align:center;font-weight:800;font-size:.9rem;line-height:1.6;}
+  .feedback.ok{color:#0a8b4c;}
+  .feedback.no{color:var(--red);}
+
+  .next{margin-top:14px;display:none;background:linear-gradient(135deg,#e02a4a,var(--red));box-shadow:0 10px 22px rgba(210,16,52,.32);}
+  .next.show{display:block;animation:fade .3s ease;}
+
+  /* ====== النتيجة ====== */
+  .score-big{display:flex;align-items:baseline;justify-content:center;gap:8px;margin:6px 0 4px;color:var(--green);}
+  .score-big span{font-size:3.2rem;font-weight:900;line-height:1;}
+  .score-big small{font-size:1rem;font-weight:700;color:#7a8b81;}
+  .detail{text-align:center;color:#5b6b62;font-size:.9rem;font-weight:700;margin-bottom:18px;}
+  .bar{height:12px;background:#e9f1ec;border-radius:999px;overflow:hidden;margin:0 0 18px;}
+  .bar-fill{
+    height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--green-light),var(--green),var(--red));
+    transition:width 1s cubic-bezier(.2,.8,.3,1);
+  }
+  .btn-row{display:grid;gap:9px;}
+
+  /* ====== النافذة المنبثقة ====== */
+  .modal{
+    position:fixed;inset:0;background:rgba(3,20,12,.78);backdrop-filter:blur(4px);
+    display:none;place-items:center;padding:16px;z-index:50;
+  }
+  .modal.open{display:grid;}
+  .modal-box{
+    background:#fff;border-radius:22px;padding:22px;width:min(520px,100%);
+    max-height:88vh;overflow:auto;animation:fade .3s ease;
+  }
+  .modal-box h3{font-size:1.1rem;font-weight:900;color:var(--green);margin-bottom:6px;}
+  .modal-box p{font-size:.82rem;color:#5b6b62;line-height:1.7;margin-bottom:12px;}
+  .modal-box textarea{
+    width:100%;min-height:170px;border:2px solid #e0ebe5;border-radius:14px;
+    padding:12px;font-family:ui-monospace,monospace;font-size:.76rem;direction:ltr;text-align:left;
+    resize:vertical;line-height:1.5;color:#1b3227;
+  }
+  .modal-box textarea:focus{outline:none;border-color:var(--green);}
+  .modal-msg{font-size:.8rem;font-weight:800;margin:10px 0;min-height:20px;}
+  .modal-msg.ok{color:#0a8b4c;}
+  .modal-msg.no{color:var(--red);}
+
+  @media(max-width:420px){
+    .card{padding:26px 17px 20px;border-radius:22px;}
+    h1{font-size:1.35rem;}
+    .question{font-size:1rem;}
+    .option{font-size:.9rem;padding:12px 13px;}
+    .level{padding:12px;}
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- ===== البداية ===== -->
+  <section id="screen-start" class="screen active">
+    <div class="hero">🇩🇿</div>
+    <h1>لعبة الثقافة الجزائرية</h1>
+    <p class="sub">
+      خمسة مستويات… كل مستوى أصعب من الذي قبله.<br>
+      أجب على ١٥ سؤالاً عشوائياً في كل مستوى، واجتز ٦٠٪ لتفتح المستوى التالي.
+    </p>
+    <div class="chips">
+      <span class="chip">🏛️ تاريخ</span>
+      <span class="chip">🗺️ جغرافيا</span>
+      <span class="chip">🎭 ثقافة</span>
+      <span class="chip">🍲 مطبخ</span>
+      <span class="chip">🎵 فن</span>
+    </div>
+    <button class="btn" id="startBtn">ابدأ اللعبة</button>
+  </section>
+
+  <!-- ===== اختيار المستوى ===== -->
+  <section id="screen-levels" class="screen">
+    <h1>اختر المستوى</h1>
+    <p class="sub">أكمل كل مستوى بنسبة ٦٠٪ على الأقل لفتح ما بعده</p>
+    <div class="levels" id="levelsBox"></div>
+    <button class="btn ghost small" id="importBtn">➕ استيراد بنك أسئلة (JSON)</button>
+  </section>
+
+  <!-- ===== الأسئلة ===== -->
+  <section id="screen-quiz" class="screen">
+    <div class="topbar">
+      <span class="pill" id="qIndex">1 / 15</span>
+      <span class="pill" id="levelPill">المستوى 1</span>
+      <span class="pill score-pill">النقاط: <b id="score">0</b></span>
+    </div>
+
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="timer"><div class="timer-fill" id="timerFill"></div></div>
+
+    <h2 class="question" id="question"></h2>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+
+    <button class="btn next" id="nextBtn">السؤال التالي ←</button>
+  </section>
+
+  <!-- ===== النتيجة ===== -->
+  <section id="screen-end" class="screen">
+    <div class="hero" id="endEmoji">🏆</div>
+    <h1 id="endTitle">أحسنت!</h1>
+    <p class="sub" id="endMsg"></p>
+    <div class="score-big"><span id="endScore">0</span><small>نقطة</small></div>
+    <div class="bar"><div class="bar-fill" id="endBar"></div></div>
+    <p class="detail" id="endDetail"></p>
+    <div class="btn-row">
+      <button class="btn" id="nextLevelBtn">المستوى التالي ←</button>
+      <button class="btn ghost" id="retryBtn">إعادة المستوى 🔁</button>
+      <button class="btn ghost" id="backBtn">العودة إلى المستويات</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===== نافذة الاستيراد ===== -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3>استيراد بنك أسئلة</h3>
+    <p>
+      الصق أسئلة بصيغة JSON لإضافتها إلى أحد المستويات.<br>
+      الصيغة: <code>[{"q":"السؤال","c":"الإجابة الصحيحة","w":["خطأ1","خطأ2","خطأ3"]}]</code><br>
+      أو: <code>{"level":3,"questions":[...]}</code>
+    </p>
+    <textarea id="importText" placeholder='[
+  {"q":"ما هي عاصمة الجزائر؟","c":"الجزائر العاصمة","w":["وهران","قسنطينة","عنابة"]}
+]'></textarea>
+    <div class="modal-msg" id="importMsg"></div>
+    <div class="btn-row">
+      <button class="btn small" id="importSave">حفظ الأسئلة</button>
+      <button class="btn ghost small" id="importClose">إغلاق</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   بنك الأسئلة — 5 مستويات (30 سؤالاً لكل مستوى = 150 سؤالاً)
+   ---------------------------------------------------------
+   لزيادة العدد إلى 1000 سؤال لكل مستوى:
+   أضف كائنات {q,c,w} إلى المصفوفات Q1..Q5 أدناه،
+   أو استخدم زر "استيراد بنك أسئلة" من شاشة المستويات.
+   ========================================================= */
+
+/* ---------- المستوى 1: مبتدئ ---------- */
+const Q1 = [
+{q:"ما هي عاصمة الجزائر؟",c:"الجزائر العاصمة",w:["وهران","قسنطينة","عنابة"]},
+{q:"في أي سنة استقلت الجزائر؟",c:"1962",w:["1954","1965","1970"]},
+{q:"ما هو الطبق الوطني الجزائري الأشهر؟",c:"الكسكس",w:["المنسف","الشاورما","الباستا"]},
+{q:"ما هي ألوان العلم الجزائري؟",c:"الأخضر والأبيض والأحمر",w:["الأحمر والأبيض والأسود","الأخضر والأحمر فقط","الأزرق والأبيض والأحمر"]},
+{q:"ما هي العملة الرسمية للجزائر؟",c:"الدينار الجزائري",w:["الدرهم","الريال","الجنيه"]},
+{q:"على أي بحر تطل الجزائر؟",c:"البحر الأبيض المتوسط",w:["البحر الأحمر","البحر الأسود","المحيط الأطلسي"]},
+{q:"ما هو الحيوان الوطني للجزائر؟",c:"الفنك",w:["الأسد","الجمل","الغزال"]},
+{q:"ما هي اللغة الرسمية إلى جانب العربية في الجزائر؟",c:"الأمازيغية",w:["الفرنسية","الإنجليزية","الإسبانية"]},
+{q:"ما هو النشيد الوطني الجزائري؟",c:"قسما",w:["موطني","السلام الملكي","نشيد الحرية"]},
+{q:"في أي تاريخ يحتفل الجزائريون بعيد الاستقلال؟",c:"5 جويلية",w:["1 نوفمبر","19 مارس","20 أوت"]},
+{q:"أي مدينة تُلقب بـ«مدينة الجسور المعلقة»؟",c:"قسنطينة",w:["وهران","سطيف","تلمسان"]},
+{q:"ما هي أكبر مدينة في الجزائر من حيث السكان؟",c:"الجزائر العاصمة",w:["وهران","قسنطينة","عنابة"]},
+{q:"كم عدد ولايات الجزائر؟",c:"58",w:["48","50","60"]},
+{q:"ما هو أعلى جبل في الجزائر؟",c:"تاهات أتاكور",w:["جبل الشريعة","جبل قرعون","جبل توجة"]},
+{q:"أي من هذه الدول لا تحدّ الجزائر؟",c:"مصر",w:["تونس","ليبيا","مالي"]},
+{q:"بماذا يُلقّب المنتخب الجزائري لكرة القدم؟",c:"محاربو الصحراء",w:["نسور قرطاج","أسود الأطلس","الفدائيون"]},
+{q:"ما هي الصحراء التي تغطي معظم جنوب الجزائر؟",c:"الصحراء الكبرى",w:["صحراء النقب","الربع الخالي","صحراء غوبي"]},
+{q:"ما اسم العيد الأمازيغي الذي يُحتفل به في 12 جانفي؟",c:"يناير",w:["رأس السنة الهجرية","عيد الربيع","عيد الحصاد"]},
+{q:"أي مدينة تُلقب بـ«الباهية»؟",c:"وهران",w:["قسنطينة","بجاية","تلمسان"]},
+{q:"ما هو المشروب التقليدي الشهير في الجزائر؟",c:"الشاي بالنعناع",w:["القهوة التركية","عصير البرتقال","الشاي الأحمر"]},
+{q:"ما هي الحلوى الجزائرية الشهيرة المصنوعة من العجين واللوز والعسل؟",c:"المقروط",w:["البقلاوة التركية","الكنافة","أم علي"]},
+{q:"في أي ولاية تقع آثار تيمقاد الرومانية؟",c:"باتنة",w:["وهران","تلمسان","بشار"]},
+{q:"أي ولاية جزائرية تقع في أقصى الجنوب؟",c:"تمنراست",w:["وهران","بجاية","تيزي وزو"]},
+{q:"ما هو الاسم الذي تُكتب به الجزائر بالفرنسية؟",c:"Algérie",w:["Algeria","Aljazair","Alger"]},
+{q:"من هو قائد المنتخب الجزائري الفائز بكأس أفريقيا 2019؟",c:"رياض محرز",w:["زين الدين زيدان","محمد صلاح","ساديو ماني"]},
+{q:"ما هو الاسم الذي يُطلق على سكان الجزائر الأصليين قبل العرب؟",c:"الأمازيغ",w:["الفينيقيون","الرومان","العثمانيون"]},
+{q:"ما هو موقع «الطاسيلي ناجر»؟",c:"رسوم صخرية قديمة",w:["مدينة رومانية","قصر عثماني","مسجد قديم"]},
+{q:"في أي قارة تقع الجزائر؟",c:"أفريقيا",w:["آسيا","أوروبا","أمريكا"]},
+{q:"في أي مدينة يوجد مطار هواري بومدين الدولي؟",c:"الجزائر العاصمة",w:["وهران","قسنطينة","عنابة"]},
+{q:"ما هي أشهر رياضة شعبية في الجزائر؟",c:"كرة القدم",w:["الكريكيت","البيسبول","الرغبي"]}
+];
+
+/* ---------- المستوى 2: متوسط ---------- */
+const Q2 = [
+{q:"في أي تاريخ اندلعت ثورة التحرير الجزائرية؟",c:"1 نوفمبر 1954",w:["5 جويلية 1962","19 مارس 1962","20 أوت 1956"]},
+{q:"من هو أول رئيس للجزائر المستقلة؟",c:"أحمد بن بلة",w:["هواري بومدين","الشاذلي بن جديد","فرحات عباس"]},
+{q:"ما هو الاسم الحقيقي للرئيس هواري بومدين؟",c:"محمد بوخروبة",w:["محمد بوضياف","أحمد بن بلة","رابح بيطاط"]},
+{q:"في أي سنة عُقد مؤتمر الصومام؟",c:"1956",w:["1954","1958","1960"]},
+{q:"ما اسم الاتفاقيات التي أدّت إلى وقف إطلاق النار عام 1962؟",c:"اتفاقيات إيفيان",w:["اتفاقيات الجزائر","اتفاقيات روما","اتفاقيات باريس"]},
+{q:"كم عدد الشهداء الذي تُقدّره الجزائر في ثورة التحرير؟",c:"مليون ونصف مليون",w:["100 ألف","500 ألف","3 ملايين"]},
+{q:"في أي سنة تم تأميم المحروقات في الجزائر؟",c:"1971",w:["1962","1965","1980"]},
+{q:"من هو الملك النوميدي الذي وحّد نوميديا؟",c:"ماسينيسا",w:["يوغرطة","سيفاكس","بوكوس"]},
+{q:"من هو الأمير الذي قاد المقاومة ضد الفرنسيين من 1832 إلى 1847؟",c:"الأمير عبد القادر",w:["الأمير خالد","المقراني","بوعمامة"]},
+{q:"ما اسم الثورة التي قادها الشيخ المقراني عام 1871؟",c:"ثورة المقراني",w:["ثورة بوعمامة","مقاومة لالة فاطمة نسومر","ثورة الزعاطشة"]},
+{q:"من هي المرأة التي قادت المقاومة في جبال جرجرة؟",c:"لالة فاطمة نسومر",w:["لالة زينب","مريم بوعتورة","خديجة بن قنة"]},
+{q:"ما هو أطول نهر في الجزائر؟",c:"نهر الشلف",w:["نهر السومام","نهر التافنة","نهر سيق"]},
+{q:"أي مدينة تُعدّ عاصمة الدولة الزيانية؟",c:"تلمسان",w:["قسنطينة","بجاية","فاس"]},
+{q:"ما اسم أقدم مسجد في الجزائر العاصمة؟",c:"جامع كتشاوة",w:["جامع الجزائر الأعظم","مسجد سيدي بومدين","جامع الأربعين"]},
+{q:"أي منطقة جزائرية مصنفة تراثاً عالمياً وتشتهر بمدنها الخمس؟",c:"وادي ميزاب",w:["تيمقاد","تيبازة","جميلة"]},
+{q:"ما اسم المدينة الرومانية الأثرية الواقعة في ولاية سطيف؟",c:"جميلة",w:["تيمقاد","تيبازة","شرشال"]},
+{q:"من هو الفيلسوف والقديس الذي وُلد في هيبو ريجيوس (عنابة)؟",c:"القديس أوغسطين",w:["ابن خلدون","القديس جيروم","ترتليان"]},
+{q:"من هو مؤلف رواية «نجمة»؟",c:"كاتب ياسين",w:["محمد ديب","الطاهر وطار","مالك بن نبي"]},
+{q:"من هو مؤلف كتاب «الظاهرة القرآنية»؟",c:"مالك بن نبي",w:["محمد أركون","عبد الحميد بن باديس","مالك حداد"]},
+{q:"من هي مؤلفة رواية «ذاكرة الجسد»؟",c:"أحلام مستغانمي",w:["آسيا جبار","وردة الجزائرية","مريم مباركي"]},
+{q:"ما نوع الموسيقى الشعبية التي اشتهر بها خالد والشاب مامي؟",c:"الراي",w:["المالوف","الشعبي","القناوي"]},
+{q:"ما هي الموسيقى الأندلسية التي تشتهر بها قسنطينة؟",c:"المالوف",w:["الراي","الشعبي","القرقابو"]},
+{q:"من هو مؤسس جمعية العلماء المسلمين الجزائريين؟",c:"عبد الحميد بن باديس",w:["مصالي الحاج","فرحات عباس","العربي بن مهيدي"]},
+{q:"ما هو الحزب الذي أسسه مصالي الحاج عام 1926؟",c:"نجم شمال إفريقيا",w:["جبهة التحرير الوطني","حزب الشعب الجزائري","الاتحاد الديمقراطي"]},
+{q:"من هو الشهيد الذي قتلته القوات الفرنسية عام 1957 ويُعدّ رمزاً للثورة؟",c:"العربي بن مهيدي",w:["زيغود يوسف","عميروش","ديدوش مراد"]},
+{q:"في أي مدينة وقعت مظاهرات 11 ديسمبر 1960؟",c:"الجزائر العاصمة",w:["وهران","قسنطينة","سطيف"]},
+{q:"أي ولاية تشتهر بإنتاج تمور «دقلة نور»؟",c:"بسكرة",w:["وهران","تيزي وزو","بجاية"]},
+{q:"ما اسم أكبر بحيرة ملحية في الجزائر؟",c:"شط ملغيغ",w:["شط الجريد","بحيرة تونس","بحيرة طبرقة"]},
+{q:"ما هو الاسم الذي يطلق على السهوب الممتدة بين الأطلس التلي والصحراوي؟",c:"الهضاب العليا",w:["الساحل","الواحات","الأوراس"]},
+{q:"أي دولة تحدّ الجزائر من الغرب؟",c:"المغرب",w:["تونس","ليبيا","موريتانيا"]}
+];
+
+/* ---------- المستوى 3: صعب ---------- */
+const Q3 = [
+{q:"من هو آخر ملوك نوميديا الذي هزمه الرومان عام 105 ق.م؟",c:"يوغرطة",w:["ماسينيسا","سيفاكس","ميكيبسا"]},
+{q:"ما اسم المملكة الموريتانية التي كانت عاصمتها وليلي؟",c:"موريتانيا الطنجية",w:["نوميديا","قرطاج","إيبيريا"]},
+{q:"في أي سنة احتل الفرنسيون الجزائر؟",c:"1830",w:["1815","1848","1870"]},
+{q:"ما هو تاريخ سقوط الجزائر العاصمة في يد الفرنسيين؟",c:"5 جويلية 1830",w:["14 جوان 1830","1 نوفمبر 1830","5 جويلية 1962"]},
+{q:"من هو الداي الذي واجه الفرنسيين عند احتلال الجزائر عام 1830؟",c:"الداي حسين",w:["الداي علي","الداي محمد","الداي عمر"]},
+{q:"ما اسم المعركة التي انتصر فيها الأمير عبد القادر على الفرنسيين عام 1836؟",c:"معركة المقطع",w:["معركة الزمالة","معركة إيسلي","معركة سيدي إبراهيم"]},
+{q:"في أي سنة وقعت معركة إيسلي التي هُزم فيها الأمير عبد القادر؟",c:"1843",w:["1836","1847","1871"]},
+{q:"من هو مؤسس الدولة الرستمية؟",c:"عبد الرحمن بن رستم",w:["إدريس الأول","الأغالبة","الفاطميون"]},
+{q:"أي مدينة كانت عاصمة الدولة الرستمية؟",c:"تيهرت (تيارت)",w:["تلمسان","بجاية","فاس"]},
+{q:"من هو مؤسس الدولة الحمادية التي كانت عاصمتها بجاية؟",c:"حماد بن بلقين",w:["يوسف بن تاشفين","عبد المؤمن","المعز بن باديس"]},
+{q:"من هو مؤلف كتاب «المقدمة»؟",c:"ابن خلدون",w:["ابن بطوطة","الإدريسي","البكري"]},
+{q:"ما هي الدولة التي حكمت الجزائر من 1516 إلى 1830؟",c:"الدولة العثمانية",w:["الدولة الموحدية","الدولة الزيانية","الدولة الحفصية"]},
+{q:"من هو أول بايلرباي عثماني في الجزائر؟",c:"عروج بربروس",w:["خير الدين بربروس","صالح رايس","حسن باشا"]},
+{q:"ما هو الاسم التاريخي لمدينة عنابة في العهد الروماني؟",c:"هيبو ريجيوس",w:["سيرتا","كويكول","تيبازة"]},
+{q:"ما هو الاسم الروماني لمدينة قسنطينة؟",c:"سيرتا",w:["هيبو","كويكول","لامبايز"]},
+{q:"ما هو الاسم الذي أطلقه الفينيقيون على مدينة الجزائر العاصمة؟",c:"إكوزيوم",w:["شرشال","وهران","بجاية"]},
+{q:"إلى كم ولاية تاريخية قُسّمت الجزائر أثناء الثورة؟",c:"6",w:["4","5","8"]},
+{q:"من هو مؤلف النشيد الوطني «قسما»؟",c:"مفدي زكريا",w:["عبد الحميد بن باديس","محمد العيد آل خليفة","أحمد شوقي"]},
+{q:"في أي سنة أُعدم الشهيد العربي بن مهيدي؟",c:"1957",w:["1955","1958","1960"]},
+{q:"من هو مؤسس الدولة الموحدية؟",c:"عبد المؤمن بن علي",w:["ابن تومرت","يوسف بن تاشفين","أبو بكر بن عمر"]},
+{q:"ما اسم الحركة التي أسسها مصالي الحاج عام 1946؟",c:"حركة انتصار الحريات الديمقراطية",w:["جبهة التحرير الوطني","حزب الشعب الجزائري","الاتحاد الديمقراطي للبيان الجزائري"]},
+{q:"ما اسم الرئيس الجزائري الذي أُغتيل عام 1992؟",c:"محمد بوضياف",w:["الشاذلي بن جديد","علي كافي","اليمين زروال"]},
+{q:"في أي سنة بدأت «العشرية السوداء» في الجزائر؟",c:"1992",w:["1988","1995","1999"]},
+{q:"ما اسم الحزب الذي فاز في الانتخابات التشريعية الملغاة عام 1992؟",c:"الجبهة الإسلامية للإنقاذ",w:["جبهة التحرير الوطني","جبهة القوى الاشتراكية","حركة مجتمع السلم"]},
+{q:"ما اسم الدولة التي أسسها ابن تومرت؟",c:"الدولة الموحدية",w:["الدولة المرابطية","الدولة الرستمية","الدولة الحمادية"]},
+{q:"أي مدينة اشتهرت بمدارسها الدينية وزواياها في الغرب الجزائري؟",c:"تلمسان",w:["وهران","مستغانم","تيارت"]},
+{q:"في أي سنة صدر أول دستور للجزائر المستقلة؟",c:"1963",w:["1962","1965","1976"]},
+{q:"في أي سنة أُقيمت أول انتخابات رئاسية تعددية في الجزائر؟",c:"1995",w:["1991","1999","2004"]},
+{q:"كم سنة دام الاحتلال الفرنسي للجزائر؟",c:"132 سنة",w:["100 سنة","150 سنة","80 سنة"]},
+{q:"من هو أول رئيس حكومة للجزائر بعد الاستقلال؟",c:"أحمد بن بلة",w:["فرحات عباس","محمد بوضياف","هواري بومدين"]}
+];
+
+/* ---------- المستوى 4: خبير ---------- */
+const Q4 = [
+{q:"من هو الملك النوميدي الذي تحالف مع الرومان في الحرب البونيقية الثانية؟",c:"ماسينيسا",w:["يوغرطة","سيفاكس","بوكوس الأول"]},
+{q:"من هو القائد الروماني الذي هزم يوغرطة؟",c:"ماريوس",w:["يوليوس قيصر","سكيبيو","بومبي"]},
+{q:"أي مدينة كانت عاصمة الملك النوميدي سيفاكس؟",c:"سيقا",w:["سيرتا","زامة","تيبازة"]},
+{q:"أي مدينة جزائرية ساحلية مصنفة يونسكو تحوي آثاراً رومانية ومسيحية؟",c:"تيبازة",w:["تيمقاد","جميلة","وادي ميزاب"]},
+{q:"ما اسم الولاية التاريخية الأولى أثناء الثورة؟",c:"الأوراس",w:["القبائل","الجزائر العاصمة","وهران"]},
+{q:"من هو قائد الولاية التاريخية الثالثة؟",c:"كريم بلقاسم",w:["عميروش","العربي بن مهيدي","زيغود يوسف"]},
+{q:"من هو قائد هجوم الشمال القسنطيني في 20 أوت 1955؟",c:"زيغود يوسف",w:["كريم بلقاسم","عميروش","بن بولعيد"]},
+{q:"في أي سنة تم اختطاف قادة الثورة الخمسة على متن طائرة؟",c:"1956",w:["1954","1957","1958"]},
+{q:"ما اسم المنظمة السرية التي تأسست عام 1947؟",c:"المنظمة السرية",w:["جيش التحرير الوطني","الاتحاد العام للعمال","حزب الشعب"]},
+{q:"في أي سنة تأسست جمعية العلماء المسلمين الجزائريين؟",c:"1931",w:["1926","1936","1943"]},
+{q:"من هو أول رئيس لجمعية العلماء المسلمين الجزائريين؟",c:"عبد الحميد بن باديس",w:["البشير الإبراهيمي","الطيب العقبي","محمد العيد آل خليفة"]},
+{q:"في أي سنة أُعدم أحمد زبانة؟",c:"1956",w:["1954","1955","1957"]},
+{q:"من هو أول شهيد يُعدم بالمقصلة في الثورة الجزائرية؟",c:"أحمد زبانة",w:["العربي بن مهيدي","محمد بلوزداد","حسين آيت أحمد"]},
+{q:"في أي سنة تأسست الحكومة المؤقتة للجمهورية الجزائرية؟",c:"1958",w:["1956","1960","1962"]},
+{q:"من هو أول رئيس للحكومة المؤقتة للجمهورية الجزائرية؟",c:"فرحات عباس",w:["أحمد بن بلة","كريم بلقاسم","محمد بوضياف"]},
+{q:"ما اسم المعركة التي وقعت في الجزائر العاصمة عام 1957؟",c:"معركة الجزائر",w:["معركة المقطع","معركة إيسلي","معركة وهران"]},
+{q:"ما هي الولاية التاريخية الخامسة؟",c:"وهران",w:["القبائل","الأوراس","الصحراء"]},
+{q:"من هو قائد الولاية التاريخية الخامسة عام 1956؟",c:"العربي بن مهيدي",w:["كريم بلقاسم","عميروش","زيغود يوسف"]},
+{q:"ما هي أكبر ولاية جزائرية من حيث المساحة؟",c:"تمنراست",w:["أدرار","ورقلة","بشار"]},
+{q:"في أي سنة فازت الجزائر بكأس أمم أفريقيا لأول مرة؟",c:"1990",w:["1988","1992","1996"]},
+{q:"في أي سنة فازت الجزائر بكأس أمم أفريقيا للمرة الثانية؟",c:"2019",w:["2015","2017","2021"]},
+{q:"من هو المدرب الذي قاد الجزائر للفوز بكأس أفريقيا 2019؟",c:"جمال بلماضي",w:["رابح ماجر","وحيد خليلوزيتش","لوكاس ألكاراز"]},
+{q:"من هو اللاعب الجزائري الذي فاز بالكرة الذهبية الأفريقية عام 1987؟",c:"رابح ماجر",w:["رياض محرز","لخضر بلومي","صافي سعيد"]},
+{q:"من هو الهداف التاريخي للمنتخب الجزائري؟",c:"إسلام سليماني",w:["رياض محرز","عبد الحفيظ تسفاوت","رابح ماجر"]},
+{q:"من هو «شيخ» الموسيقى الشعبية الجزائرية؟",c:"الحاج محمد العنقة",w:["خالد","الشاب مامي","عمرو دياب"]},
+{q:"أي مدينة جزائرية تُلقب بـ«عاصمة الراي»؟",c:"وهران",w:["قسنطينة","بجاية","سطيف"]},
+{q:"من هو «ملك الراي» الذي توفي عام 1994؟",c:"الشاب حسني",w:["خالد","الشاب مامي","الشاب بلال"]},
+{q:"من هو مؤلف رواية «الحريق»؟",c:"محمد ديب",w:["كاتب ياسين","الطاهر وطار","مالك حداد"]},
+{q:"من هو مؤلف رواية «الزلزال»؟",c:"الطاهر وطار",w:["محمد ديب","مالك حداد","كاتب ياسين"]},
+{q:"ما اسم أقدم جامعة في الجزائر؟",c:"جامعة الجزائر (1909)",w:["جامعة قسنطينة","جامعة وهران","جامعة تلمسان"]}
+];
+
+/* ---------- المستوى 5: أسطوري ---------- */
+const Q5 = [
+{q:"من هو الملك النوميدي الذي حكم بعد ماسينيسا؟",c:"ميكيبسا",w:["يوغرطة","سيفاكس","بوكوس"]},
+{q:"من هو الملك النوميدي الذي قتله يوغرطة؟",c:"هيمبسال",w:["ميكيبسا","أدربال","بوكوس"]},
+{q:"ما هو «مدغاسن»؟",c:"ضريح ملكي نوميدي",w:["معبد روماني","قصر عثماني","حصن بيزنطي"]},
+{q:"ما اسم الضريح الملكي الموريتاني الواقع في تيبازة؟",c:"قبر الرومية",w:["مدغاسن","ضريح ماسينيسا","قبر الملكة"]},
+{q:"من هو آخر دايات الجزائر؟",c:"الداي حسين",w:["الداي علي","الداي محمد","الداي عمر"]},
+{q:"في أي سنة تأسست مدينة بجاية الحمادية؟",c:"1067",w:["1014","1090","1152"]},
+{q:"من هو مؤسس الدولة الزيانية؟",c:"يغمراسن بن زيان",w:["أبو حماد","عبد المؤمن","المعز"]},
+{q:"في أي سنة احتل الإسبان مدينة وهران؟",c:"1509",w:["1492","1516","1574"]},
+{q:"في أي سنة استرجع العثمانيون وهران من الإسبان نهائياً؟",c:"1792",w:["1708","1750","1815"]},
+{q:"من هو الباي الذي بنى قصر الباي في قسنطينة؟",c:"أحمد باي",w:["صالح باي","حسن باي","علي باي"]},
+{q:"من هو آخر باي لقسنطينة الذي قاوم الفرنسيين؟",c:"أحمد باي",w:["صالح باي","محمد باي","حسن باي"]},
+{q:"ما اسم المقاومة التي قادها بوعمامة عام 1881؟",c:"ثورة بوعمامة",w:["ثورة المقراني","مقاومة الأمير عبد القادر","ثورة الزعاطشة"]},
+{q:"في أي سنة كانت ثورة الزعاطشة؟",c:"1849",w:["1837","1852","1871"]},
+{q:"في أي مدينة جزائرية وُلد القديس أوغسطين؟",c:"سوق أهراس (طاغاست)",w:["عنابة","قسنطينة","سطيف"]},
+{q:"في أي سنة وُلد القديس أوغسطين؟",c:"354 م",w:["340 م","370 م","400 م"]},
+{q:"ما هي ثاني أكبر ولاية جزائرية من حيث عدد السكان؟",c:"سطيف",w:["وهران","قسنطينة","باتنة"]},
+{q:"كم يبلغ طول الساحل الجزائري تقريباً؟",c:"1200 كم",w:["800 كم","1600 كم","2000 كم"]},
+{q:"ما اسم أكبر حقل نفطي في الجزائر؟",c:"حاسي مسعود",w:["حاسي الرمل","عين صالح","إليزي"]},
+{q:"ما اسم أكبر حقل للغاز الطبيعي في الجزائر؟",c:"حاسي الرمل",w:["حاسي مسعود","عين أميناس","بركين"]},
+{q:"في أي سنة تم اكتشاف النفط في حاسي مسعود؟",c:"1956",w:["1948","1960","1965"]},
+{q:"من هو الشاعر الجزائري الملقب بـ«شاعر الثورة»؟",c:"مفدي زكريا",w:["محمد العيد آل خليفة","عبد الحميد بن باديس","مالك حداد"]},
+{q:"في أي سنة أُقرّت الأمازيغية لغة وطنية في الجزائر؟",c:"2002",w:["1996","2011","2016"]},
+{q:"في أي سنة أصبحت الأمازيغية لغة رسمية في الجزائر؟",c:"2016",w:["2002","2011","2019"]},
+{q:"أي مدينة تستضيف مهرجان الراي الدولي؟",c:"وهران",w:["قسنطينة","بجاية","تلمسان"]},
+{q:"أي مدينة تستضيف المهرجان الدولي للفيلم العربي؟",c:"وهران",w:["الجزائر العاصمة","قسنطينة","عنابة"]},
+{q:"ما اسم المسجد الذي يضم أطول مئذنة في العالم؟",c:"جامع الجزائر الأعظم",w:["جامع كتشاوة","مسجد القرويين","جامع الأزهر"]},
+{q:"في أي سنة افتُتح جامع الجزائر الأعظم؟",c:"2024",w:["2019","2020","2022"]},
+{q:"في أي ولاية تقع «قلعة بني حماد»؟",c:"المسيلة",w:["بجاية","قسنطينة","سطيف"]},
+{q:"في أي سنة أُدرجت قلعة بني حماد في قائمة اليونسكو؟",c:"1980",w:["1982","1992","2000"]},
+{q:"من هو الرئيس الجزائري الذي أطلق سياسة «المصالحة الوطنية»؟",c:"عبد العزيز بوتفليقة",w:["اليمين زروال","عبد المجيد تبون","علي كافي"]}
+];
+
+/* ================== إعدادات المستويات ================== */
+const LEVELS = [
+  {name:"مبتدئ",      icon:"🌱", time:45, qs:Q1, desc:"جغرافيا عامة ورموز وطنية"},
+  {name:"متوسط",      icon:"📗", time:40, qs:Q2, desc:"تاريخ الثورة والثقافة"},
+  {name:"صعب",        icon:"🔥", time:35, qs:Q3, desc:"الدول الإسلامية والحضارات"},
+  {name:"خبير",       icon:"💎", time:30, qs:Q4, desc:"تفاصيل دقيقة وأسماء وتواريخ"},
+  {name:"أسطوري",     icon:"👑", time:25, qs:Q5, desc:"للمتخصصين فقط… لا مجال للخطأ"}
+];
+
+const ROUND_SIZE = 15;   // عدد الأسئلة في الجولة
+const PASS_PCT   = 60;   // نسبة النجاح لفتح المستوى التالي
+const SAVE_KEY   = 'dz_quiz_v3';
+
+/* ================== أدوات ================== */
+const $ = id => document.getElementById(id);
+const shuffle = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(p => p[1]);
+
+let ac = null;
+function tone(freq, dur, type = "sine") {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.value = freq;
+    o.connect(g); g.connect(ac.destination);
+    const t = ac.currentTime;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.13, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+
+/* ================== حفظ التقدم ================== */
+let save = { best: {}, extra: {} };
+try {
+  const raw = localStorage.getItem(SAVE_KEY);
+  if (raw) {
+    const p = JSON.parse(raw);
+    save.best  = p.best  || {};
+    save.extra = p.extra || {};
+  }
+} catch (e) {}
+
+function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+}
+
+function poolOf(idx) {
+  return LEVELS[idx].qs.concat(save.extra[idx] || []);
+}
+
+function isUnlocked(idx) {
+  return idx === 0 || (save.best[idx - 1] || 0) >= PASS_PCT;
+}
+
+/* ================== حالة اللعبة ================== */
+const G = {
+  levelIdx: 0,
+  deck: [],
+  current: 0,
+  score: 0,
+  correctCount: 0,
+  locked: false,
+  timerId: null,
+  timeLeft: 0,
+  timeTotal: 0
+};
+
+function showScreen(name) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  $("screen-" + name).classList.add("active");
+}
+
+/* ================== شاشة المستويات ================== */
+function renderLevels() {
+  const box = $("levelsBox");
+  box.innerHTML = "";
+
+  LEVELS.forEach((lvl, i) => {
+    const unlocked = isUnlocked(i);
+    const best = save.best[i] || 0;
+    const pool = poolOf(i);
+
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "level" + (unlocked ? "" : " locked");
+
+    let badge;
+    if (!unlocked) {
+      badge = '<span class="level-badge lock">🔒 مقفل</span>';
+    } else if (best >= 100) {
+      badge = '<span class="level-badge perfect">⭐ كامل</span>';
+    } else if (best >= PASS_PCT) {
+      badge = '<span class="level-badge">✓ ' + best + '%</span>';
+    } else {
+      badge = '<span class="level-badge lock">' + best + '%</span>';
+    }
+
+    b.innerHTML =
+      '<span class="level-icon">' + lvl.icon + '</span>' +
+      '<span class="level-info">' +
+        '<span class="level-name">المستوى ' + (i + 1) + ' — ' + lvl.name + '</span>' +
+        '<span class="level-meta">' + lvl.desc + ' · ' + pool.length + ' سؤال · ⏱ ' + lvl.time + 'ث</span>' +
+      '</span>' + badge;
+
+    b.addEventListener("click", () => {
+      if (!unlocked) return;
+      openLevel(i);
+    });
+
+    box.appendChild(b);
+  });
+}
+
+/* ================== بدء مستوى ================== */
+function openLevel(idx) {
+  const pool = poolOf(idx);
+  if (!pool.length) return;
+
+  G.levelIdx = idx;
+  G.current = 0;
+  G.score = 0;
+  G.correctCount = 0;
+  G.deck = shuffle(pool.slice()).slice(0, Math.min(ROUND_SIZE, pool.length));
+
+  $("levelPill").textContent = "المستوى " + (idx + 1) + " · " + LEVELS[idx].name;
+  showScreen("quiz");
+  renderQuestion();
+}
+
+/* ================== عرض السؤال ================== */
+function renderQuestion() {
+  G.locked = false;
+  const lvl = LEVELS[G.levelIdx];
+  const q = G.deck[G.current];
+
+  $("qIndex").textContent = (G.current + 1) + " / " + G.deck.length;
+  $("score").textContent = G.score;
+  $("question").textContent = q.q;
+  $("feedback").textContent = "";
+  $("feedback").className = "feedback";
+  $("nextBtn").classList.remove("show");
+  $("nextBtn").textContent = (G.current === G.deck.length - 1) ? "عرض النتيجة 🏁" : "السؤال التالي ←";
+  $("progressFill").style.width = (G.current / G.deck.length) * 100 + "%";
+
+  const box = $("options");
+  box.innerHTML = "";
+
+  shuffle([q.c].concat(q.w)).forEach(text => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "option";
+    btn.textContent = text;
+    btn.addEventListener("click", () => chooseAnswer(btn, text, q.c));
+    box.appendChild(btn);
+  });
+
+  startTimer(lvl.time);
+}
+
+/* ================== المؤقّت ================== */
+function startTimer(seconds) {
+  stopTimer();
+  G.timeTotal = seconds;
+  G.timeLeft = seconds;
+
+  const fill = $("timerFill");
+  fill.style.width = "100%";
+  fill.className = "timer-fill";
+
+  G.timerId = setInterval(() => {
+    G.timeLeft -= 0.1;
+    const pct = Math.max(0, G.timeLeft / G.timeTotal);
+    fill.style.width = (pct * 100) + "%";
+    fill.className = "timer-fill" + (pct < 0.25 ? " danger" : pct < 0.5 ? " warn" : "");
+    if (G.timeLeft <= 0) timeUp();
+  }, 100);
+}
+
+function stopTimer() {
+  if (G.timerId) { clearInterval(G.timerId); G.timerId = null; }
+}
+
+function timeUp() {
+  if (G.locked) return;
+  stopTimer();
+  G.locked = true;
+
+  const q = G.deck[G.current];
+  document.querySelectorAll(".option").forEach(o => {
+    o.classList.add("disabled");
+    if (o.textContent === q.c) o.classList.add("correct");
+  });
+
+  const fb = $("feedback");
+  fb.textContent = "انتهى الوقت ⏰ — الإجابة: " + q.c;
+  fb.className = "feedback no";
+  tone(180, 0.3, "sawtooth");
+
+  $("progressFill").style.width = ((G.current + 1) / G.deck.length) * 100 + "%";
+  setTimeout(() => $("nextBtn").classList.add("show"), 300);
+}
+
+/* ================== الإجابة ================== */
+function chooseAnswer(btn, text, correct) {
+  if (G.locked) return;
+  G.locked = true;
+  stopTimer();
+
+  document.querySelectorAll(".option").forEach(o => {
+    o.classList.add("disabled");
+    if (o.textContent === correct) o.classList.add("correct");
+  });
+
+  const fb = $("feedback");
+  const mult = G.levelIdx + 1;
+
+  if (text === correct) {
+    G.score += 10 * mult;
+    G.correctCount++;
+    btn.classList.add("correct");
+    fb.textContent = "إجابة صحيحة! 🎉 (+" + (10 * mult) + ")";
+    fb.className = "feedback ok";
+    tone(880, 0.13);
+    setTimeout(() => tone(1180, 0.14), 110);
+  } else {
+    btn.classList.add("wrong");
+    fb.textContent = "إجابة خاطئة ❌ — الصحيح: " + correct;
+    fb.className = "feedback no";
+    tone(200, 0.22, "sawtooth");
+  }
+
+  $("score").textContent = G.score;
+  $("progressFill").style.width = ((G.current + 1) / G.deck.length) * 100 + "%";
+
+  setTimeout(() => $("nextBtn").classList.add("show"), 320);
+}
+
+/* ================== التالي / النتيجة ================== */
+function nextQuestion() {
+  G.current++;
+  if (G.current >= G.deck.length) endGame();
+  else renderQuestion();
+}
+
+function endGame() {
+  stopTimer();
+
+  const total = G.deck.length;
+  const pct = Math.round((G.correctCount / total) * 100);
+  const passed = pct >= PASS_PCT;
+  const isLast = G.levelIdx === LEVELS.length - 1;
+
+  // حفظ أفضل نتيجة
+  const prevBest = save.best[G.levelIdx] || 0;
+  if (pct > prevBest) save.best[G.levelIdx] = pct;
+  persist();
+
+  let emoji, title, msg;
+  if (pct === 100) {
+    emoji = "👑"; title = "علامة كاملة!";
+    msg = "مذهل! أنت مرجع حقيقي في الثقافة الجزائرية 🇩🇿";
+  } else if (pct >= 80) {
+    emoji = "🏆"; title = "نتيجة ممتازة!";
+    msg = "مستوى عالٍ جداً… واصل التقدم نحو القمة.";
+  } else if (passed) {
+    emoji = "🎉"; title = "لقد نجحت!";
+    msg = isLast ? "أكملت جميع المستويات! أنت أسطورة 🇩🇿" : "فتحت المستوى التالي… هل أنت مستعد؟";
+  } else {
+    emoji = "📚"; title = "لم تجتز المستوى";
+    msg = "تحتاج " + PASS_PCT + "% لفتح المستوى التالي. راجع معلوماتك وأعد المحاولة.";
+  }
+
+  $("endEmoji").textContent = emoji;
+  $("endTitle").textContent = title;
+  $("endMsg").textContent = msg;
+  $("endScore").textContent = G.score;
+  $("endDetail").textContent =
+    "أجبت صحيحاً على " + G.correctCount + " من " + total + " سؤالاً (" + pct + "%)" +
+    " · أفضل نتيجة: " + (save.best[G.levelIdx] || 0) + "%";
+
+  $("nextLevelBtn").style.display = (passed && !isLast && isUnlocked(G.levelIdx + 1)) ? "block" : "none";
+
+  showScreen("end");
+
+  $("endBar").style.width = "0%";
+  setTimeout(() => { $("endBar").style.width = pct + "%"; }, 130);
+
+  if (passed) {
+    setTimeout(() => tone(660, 0.12), 250);
+    setTimeout(() => tone(880, 0.12), 380);
+    setTimeout(() => tone(1320, 0.2), 520);
+  }
+}
+
+/* ================== الاستيراد ================== */
+function openModal() {
+  $("importMsg").textContent = "";
+  $("importMsg").className = "modal-msg";
+  $("modal").classList.add("open");
+  $("importText").value = "";
+  $("importText").focus();
+}
+
+function closeModal() { $("modal").classList.remove("open"); }
+
+function importQuestions() {
+  const msg = $("importMsg");
+  const txt = $("importText").value.trim();
+
+  if (!txt) {
+    msg.textContent = "الرجاء لصق بيانات JSON أولاً.";
+    msg.className = "modal-msg no";
+    return;
+  }
+
+  let parsed;
+  try { parsed = JSON.parse(txt); }
+  catch (e) {
+    msg.textContent = "صيغة JSON غير صحيحة: " + e.message;
+    msg.className = "modal-msg no";
+    return;
+  }
+
+  let levelIdx = 0;
+  let arr = parsed;
+
+  if (!Array.isArray(parsed)) {
+    if (parsed && Array.isArray(parsed.questions)) {
+      arr = parsed.questions;
+      if (parsed.level) levelIdx = Math.min(5, Math.max(1, parsed.level)) - 1;
+    } else {
+      msg.textContent = "تنسيق غير معروف. استخدم مصفوفة أسئلة أو {level, questions}.";
+      msg.className = "modal-msg no";
+      return;
+    }
+  }
+
+  const clean = [];
+  arr.forEach(item => {
+    if (item && typeof item.q === "string" && typeof item.c === "string" && Array.isArray(item.w)) {
+      clean.push({ q: item.q, c: item.c, w: item.w.slice(0, 5).map(String) });
+    }
+  });
+
+  if (!clean.length) {
+    msg.textContent = "لم يتم العثور على أي سؤال صالح (يجب توفّر q و c و w).";
+    msg.className = "modal-msg no";
+    return;
+  }
+
+  if (!save.extra[levelIdx]) save.extra[levelIdx] = [];
+  save.extra[levelIdx] = save.extra[levelIdx].concat(clean);
+  persist();
+  renderLevels();
+
+  msg.textContent = "تمت إضافة " + clean.length + " سؤالاً إلى المستوى " + (levelIdx + 1) +
+                    " (المجموع: " + poolOf(levelIdx).length + ").";
+  msg.className = "modal-msg ok";
+}
+
+/* ================== ربط الأزرار ================== */
+$("startBtn").addEventListener("click", () => { renderLevels(); showScreen("levels"); });
+$("nextBtn").addEventListener("click", nextQuestion);
+$("retryBtn").addEventListener("click", () => openLevel(G.levelIdx));
+$("backBtn").addEventListener("click", () => { renderLevels(); showScreen("levels"); });
+$("nextLevelBtn").addEventListener("click", () => openLevel(G.levelIdx + 1));
+$("importBtn").addEventListener("click", openModal);
+$("importClose").addEventListener("click", closeModal);
+$("importSave").addEventListener("click", importQuestions);
+$("modal").addEventListener("click", e => { if (e.target === $("modal")) closeModal(); });
+
+/* اختصارات لوحة المفاتيح */
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && $("modal").classList.contains("open")) { closeModal(); return; }
+  if (!$("screen-quiz").classList.contains("active")) return;
+
+  if (["1", "2", "3", "4"].includes(e.key)) {
+    const opts = document.querySelectorAll(".option");
+    const idx = parseInt(e.key) - 1;
+    if (opts[idx] && !opts[idx].classList.contains("disabled")) opts[idx].click();
+  }
+  if (e.key === "Enter" && $("nextBtn").classList.contains("show")) nextQuestion();
+});
+</script>
+
+</body>
+</html>
